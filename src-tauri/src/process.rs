@@ -94,7 +94,9 @@ pub fn stop_project(app: AppHandle, state: State<Processes>, name: String) -> Re
             let state = app.state::<Processes>();
             let Ok(mut map) = state.0.lock() else { return };
             match map.get_mut(&name) {
-                Some(r) if r.child.id() == pid && matches!(r.child.try_wait(), Ok(None)) => {}
+                Some(r) if r.child.id() == pid => {
+                    if !matches!(r.child.try_wait(), Ok(None)) { return; }
+                }
                 _ => return,
             }
         }
