@@ -2,7 +2,7 @@
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "rdcc",
   "version": "0.1.0",
-  "identifier": "com.cornelius-v-timosa.rdcc",
+  "identifier": "com.rad.rdcc",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1510",
@@ -12,9 +12,9 @@
   "app": {
     "windows": [
       {
-        "title": "rdcc",
-        "width": 800,
-        "height": 600
+        "title": "RDCC",
+        "width": 1100,
+        "height": 720
       }
     ],
     "security": {
