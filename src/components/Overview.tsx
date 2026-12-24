@@ -1,12 +1,12 @@
 import { useMetrics } from "../hooks/useMetrics";
-import { SAMPLES } from "../projects";
+import type { ProjectsState } from "../hooks/useProjects";
 import Gauge from "./Gauge";
 import ProjectList from "./ProjectList";
 
 const gb = (bytes: number) => (bytes / 1024 ** 3).toFixed(1);
 const rate = (b: number) => (b > 1048576 ? `${(b / 1048576).toFixed(1)} MB/s` : `${(b / 1024).toFixed(0)} KB/s`);
 
-export default function Overview() {
+export default function Overview({ projects }: { projects: ProjectsState }) {
   const { data: m, history, error, battery } = useMetrics();
   const g = m?.gpu;
   const pct = (v: number | null | undefined) => (v == null ? "n/a" : `${Math.round(v)}%`);
@@ -35,7 +35,7 @@ export default function Overview() {
         <div><dt>Battery</dt><dd>{battery}</dd></div>
         <div><dt>Uptime</dt><dd>{up}</dd></div>
       </dl>
-      <ProjectList items={SAMPLES} />
+      <ProjectList state={projects} />
     </>
   );
 }
