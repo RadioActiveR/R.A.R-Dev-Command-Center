@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { ProjectsState } from "../hooks/useProjects";
+import { invoke } from "@tauri-apps/api/core";
 import LogPanel from "./LogPanel";
 import PortsPanel from "./PortsPanel";
 import InfoModal from "./InfoModal";
@@ -75,9 +76,9 @@ export default function ProjectList({ state, category }: { state: ProjectsState;
                       fav_order: Math.max(0, ...config.projects.map((y) => y.fav_order ?? 0)) + 1,
                     } : x)))
                       .catch((e) => setSaveError(String(e)))}>{p.favorite ? "★" : "☆"}</button>
-                  <span className="tag">
+                  {!p.hide_status && <span className="tag">
                     {s ? (s.stopping ? "Stopping" : `● Running ${uptime(s.seconds)}`) : bad ? "⚠ Failed" : "○ Stopped"}
-                  </span>
+                  </span>}
                 </header>
                 <small>{bad || `${p.command.split(/[\\/]/).pop()} ${p.args.join(" ")}`}</small>
                 <footer>
@@ -89,6 +90,16 @@ export default function ProjectList({ state, category }: { state: ProjectsState;
                   <button className="info" aria-label={`Info about ${p.name}`} title="Info"
                     onClick={() => setInfo(p.name)}>i</button>
                   {p.git && p.command === "npm.cmd" && <button onClick={() => setGitFor(p.name)}>Git</button>}
+                  {p.cwd && (
+                    <button aria-label={`Open folder of ${p.name}`} title="Open folder"
+                      onClick={() => invoke("open_folder", { path: p.cwd }).catch((e) => setSaveError(String(e)))}>
+                      <svg className="icon trash" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z" /></svg>
+                    </button>
+                  )}
+                  {p.cwd && p.command === "npm.cmd" && (
+                    <button aria-label={`Open ${p.name} in VS Code`} title="Open in VS Code"
+                      onClick={() => invoke("open_code", { path: p.cwd }).catch((e) => setSaveError(String(e)))}>&lt;/&gt;</button>
+                  )}
                   <button onClick={() => setForm({ old: p })}>Edit</button>
                   {!p.hide_remove && <button disabled={!!s} aria-label={`Remove ${p.name}`} title="Remove from RDCC" onClick={() => {
                     if (doomed !== p.name) return setDoomed(p.name);

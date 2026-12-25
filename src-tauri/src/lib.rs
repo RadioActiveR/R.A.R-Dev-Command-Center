@@ -2,6 +2,7 @@ mod git;
 mod metrics;
 mod process;
 mod projects;
+mod tools;
 
 use tauri::Manager;
 
@@ -31,6 +32,9 @@ pub fn run() {
             process::start_project,
             process::stop_project,
             process::get_statuses,
+            tools::open_folder,
+            tools::open_code,
+            tools::quit,
             process::get_ports,
             git::git_info,
             git::git_set_remote,

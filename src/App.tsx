@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { getVersion } from "@tauri-apps/api/app";
+import ShutdownModal from "./components/ShutdownModal";
 import SettingsMenu from "./components/SettingsMenu";
 import { useSettings } from "./hooks/useSettings";
 import Overview from "./components/Overview";
@@ -15,6 +16,7 @@ export default function App() {
   const projects = useProjects();
   const [settings, setSettings] = useSettings();
   const [menu, setMenu] = useState(false);
+  const [closing, setClosing] = useState(false);
   const [version, setVersion] = useState("");
   useEffect(() => {
     getVersion().then(setVersion).catch(console.error);
@@ -37,7 +39,9 @@ export default function App() {
           <span className="tag">{version && `v${version} • `}Tauri</span>
         </div>
       </header>
-      <Sidebar page={page} onSelect={setPage} onSettings={() => setMenu(true)} />
+      <Sidebar page={page} onSelect={setPage} onSettings={() => setMenu(true)}
+        onShutdown={() => setClosing(true)} onFullscreen={() => invoke("toggle_fullscreen").catch(console.error)} />
+      {closing && <ShutdownModal onClose={() => setClosing(false)} />}
       <main>
         {page === "Overview"
           ? <Overview projects={projects} refresh={settings.refresh} />

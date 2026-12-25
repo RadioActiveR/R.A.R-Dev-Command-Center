@@ -22,7 +22,7 @@ export default function ProjectForm({ initial, category, running, autoDetect, on
   const [specs, setSpecs] = useState(initial?.specs ?? "");
   const [ports, setPorts] = useState((initial?.ports ?? []).join(", "));
   const [hide, setHide] = useState({
-    hide_start: !!initial?.hide_start, hide_logs: !!initial?.hide_logs, hide_remove: !!initial?.hide_remove,
+    hide_start: !!initial?.hide_start, hide_logs: !!initial?.hide_logs, hide_remove: !!initial?.hide_remove, hide_status: !!initial?.hide_status,
   });
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -157,10 +157,10 @@ export default function ProjectForm({ initial, category, running, autoDetect, on
         <label>Ports (separate with commas)<input value={ports} onChange={(e) => setPorts(e.target.value)} /></label>
         {initial && <button disabled={busy} onClick={detectNow}>{busy ? "Detecting…" : "Detect port"}</button>}
         {message && <p role="status">{message}</p>}
-        {(["hide_start", "hide_logs", "hide_remove"] as const).map((key) => (
+        {(["hide_start", "hide_logs", "hide_remove", "hide_status"] as const).map((key) => (
           <label className="check" key={key}>
             <input type="checkbox" checked={hide[key]} onChange={(e) => setHide({ ...hide, [key]: e.target.checked })} />
-            Hide {key.slice(5, 6).toUpperCase() + key.slice(6)} button
+            Hide {key === "hide_status" ? "status badge" : `${key.slice(5, 6).toUpperCase() + key.slice(6)} button`}
           </label>
         ))}
         {npm && (

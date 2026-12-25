@@ -31,6 +31,8 @@ pub struct Project {
     pub hide_logs: bool,
     #[serde(default)]
     pub hide_remove: bool,
+    #[serde(default)]
+    pub hide_status: bool,
 }
 
 const STARTER: &str = r#"[
