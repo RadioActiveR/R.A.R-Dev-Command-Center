@@ -23,6 +23,14 @@ pub struct Project {
     pub specs: String,
     #[serde(default)]
     pub ports: Vec<u16>,
+    #[serde(default)]
+    pub fav_order: u32,
+    #[serde(default)]
+    pub hide_start: bool,
+    #[serde(default)]
+    pub hide_logs: bool,
+    #[serde(default)]
+    pub hide_remove: bool,
 }
 
 const STARTER: &str = r#"[

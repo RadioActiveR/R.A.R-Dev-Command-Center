@@ -106,3 +106,8 @@ h2 small { display: inline; margin-left: 8px; }
 textarea { font: inherit; color: var(--text); background: var(--control); border: 1px solid var(--line2); border-radius: 8px; padding: 6px 10px; resize: vertical; }
 .modal > div > * { flex-shrink: 0; }
 pre.files { height: auto; max-height: 120px; margin: 0; }
+.card[draggable="true"] { cursor: grab; }
+fieldset { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+fieldset:disabled { opacity: 0.5; }
+.modal dl { margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.modal dd { white-space: pre-wrap; overflow-wrap: anywhere; }

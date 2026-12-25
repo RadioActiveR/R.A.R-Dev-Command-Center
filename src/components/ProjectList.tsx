@@ -13,9 +13,10 @@ const uptime = (s: number) =>
 export default function ProjectList({ state, category }: { state: ProjectsState; category?: string }) {
   const [tab, setTab] = useState("");
   const [search, setSearch] = useState("");
-  const [form, setForm] = useState<{ old?: Project } | null>(null);
+  const [form, setForm] = useState<{ old?: Project; detect?: boolean } | null>(null);
+  const [dragged, setDragged] = useState("");
   const [doomed, setDoomed] = useState("");
-  const [info, setInfo] = useState<{ name: string; detect: boolean } | null>(null);
+  const [info, setInfo] = useState("");
   const [gitFor, setGitFor] = useState("");
   const [saveError, setSaveError] = useState("");
   const { config, statuses, logs, failed, clearLogs, ports, error, reload, run, save } = state;
@@ -26,7 +27,22 @@ export default function ProjectList({ state, category }: { state: ProjectsState;
   const running = items.filter((p) => status(p.name)).length;
   const shown = items
     .filter((p) => p.name.toLowerCase().includes(search.toLowerCase()))
-    .sort((a, b) => Number(!!status(b.name)) - Number(!!status(a.name)));
+    // Category pages keep the file order. Overview has its own order for favorites.
+    .sort((a, b) => category ? 0
+      : Number(!!b.favorite) - Number(!!a.favorite) || (a.fav_order ?? 0) - (b.fav_order ?? 0));
+  const canDrag = (p: Project) => !search && (!!category || !!p.favorite);
+
+  function drop(target: Project) {
+    if (!dragged || dragged === target.name || !canDrag(target)) return;
+    const list = [...(category ? config.projects : shown.filter((p) => p.favorite))];
+    const from = list.findIndex((p) => p.name === dragged);
+    const to = list.findIndex((p) => p.name === target.name);
+    if (from < 0 || to < 0) return;
+    list.splice(to, 0, ...list.splice(from, 1));
+    const next = category ? list : config.projects.map((p) =>
+      p.favorite ? { ...p, fav_order: list.findIndex((x) => x.name === p.name) } : p);
+    save(next).catch((e) => setSaveError(String(e)));
+  }
 
   return (
     <div className="split">
@@ -45,11 +61,19 @@ export default function ProjectList({ state, category }: { state: ProjectsState;
             const s = status(p.name);
             const bad = !s && failed[p.name];
             return (
-              <article className={s ? "card on" : bad ? "card bad" : "card"} key={p.name}>
+              <article className={s ? "card on" : bad ? "card bad" : "card"} key={p.name}
+                draggable={canDrag(p)}
+                onDragStart={(e) => { e.dataTransfer.setData("text/plain", p.name); setDragged(p.name); }}
+                onDragOver={(e) => canDrag(p) && e.preventDefault()}
+                onDrop={(e) => { e.preventDefault(); drop(p); }}
+                onDragEnd={() => setDragged("")}>
                 <header>
                   <span>{p.name}<small>{p.category}</small></span>
                   <button className="star" aria-pressed={!!p.favorite} aria-label={`Favorite ${p.name}`} title="Favorite"
-                    onClick={() => save(config.projects.map((x) => (x === p ? { ...p, favorite: !p.favorite } : x)))
+                    onClick={() => save(config.projects.map((x) => (x === p ? {
+                      ...p, favorite: !p.favorite,
+                      fav_order: Math.max(0, ...config.projects.map((y) => y.fav_order ?? 0)) + 1,
+                    } : x)))
                       .catch((e) => setSaveError(String(e)))}>{p.favorite ? "★" : "☆"}</button>
                   <span className="tag">
                     {s ? (s.stopping ? "Stopping" : `● Running ${uptime(s.seconds)}`) : bad ? "⚠ Failed" : "○ Stopped"}
@@ -57,16 +81,16 @@ export default function ProjectList({ state, category }: { state: ProjectsState;
                 </header>
                 <small>{bad || `${p.command.split(/[\\/]/).pop()} ${p.args.join(" ")}`}</small>
                 <footer>
-                  <button className="primary" disabled={s?.stopping}
+                  {(s || !p.hide_start) && <button className="primary" disabled={s?.stopping}
                     onClick={() => run(s ? "stop_project" : "start_project", p.name)}>
                     {s ? "■ Stop" : "▶ Start"}
-                  </button>
-                  <button onClick={() => setTab(p.name)}>Logs</button>
+                  </button>}
+                  {!p.hide_logs && <button onClick={() => setTab(p.name)}>Logs</button>}
                   <button className="info" aria-label={`Info about ${p.name}`} title="Info"
-                    onClick={() => setInfo({ name: p.name, detect: false })}>i</button>
+                    onClick={() => setInfo(p.name)}>i</button>
                   {p.git && p.command === "npm.cmd" && <button onClick={() => setGitFor(p.name)}>Git</button>}
-                  <button disabled={!!s} onClick={() => setForm({ old: p })}>Edit</button>
-                  <button disabled={!!s} aria-label={`Remove ${p.name}`} title="Remove from RDCC" onClick={() => {
+                  <button onClick={() => setForm({ old: p })}>Edit</button>
+                  {!p.hide_remove && <button disabled={!!s} aria-label={`Remove ${p.name}`} title="Remove from RDCC" onClick={() => {
                     if (doomed !== p.name) return setDoomed(p.name);
                     setDoomed("");
                     save(config.projects.filter((x) => x !== p)).catch((e) => setSaveError(String(e)));
@@ -76,7 +100,7 @@ export default function ProjectList({ state, category }: { state: ProjectsState;
                         <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" />
                       </svg>
                     )}
-                  </button>
+                  </button>}
                 </footer>
               </article>
             );
@@ -84,7 +108,7 @@ export default function ProjectList({ state, category }: { state: ProjectsState;
         </div>
         {items.length === 0 && !config.error && <p>{category ? "Nothing registered here yet." : "Star a project on its page to see it here."}</p>}
         <div className="actions">
-          <button onClick={() => items.filter((p) => !status(p.name)).forEach((p) => run("start_project", p.name))}>▶ Start all</button>
+          <button onClick={() => shown.filter((p) => !status(p.name) && !p.hide_start).forEach((p) => run("start_project", p.name))}>▶ Start all</button>
           <button onClick={() => items.filter((p) => status(p.name)).forEach((p) => run("stop_project", p.name))}>■ Stop all</button>
           <button title={config.path} onClick={reload}>Reload</button>
         </div>
@@ -94,20 +118,20 @@ export default function ProjectList({ state, category }: { state: ProjectsState;
         <PortsPanel projects={config.projects} statuses={statuses} scan={ports} />
       </div>
       {form && (
-        <ProjectForm initial={form.old} category={category} onClose={() => setForm(null)}
+        <ProjectForm key={form.old?.name ?? ""} initial={form.old} category={category}
+          running={!!form.old && !!status(form.old.name)} autoDetect={!!form.detect} onClose={() => setForm(null)}
           onSave={async (p, detect) => {
-            const next = { ...form.old, ...p };
+            const next = { ...config.projects.find((x) => x.name === form.old?.name), ...p };
             const all = form.old
               ? config.projects.map((x) => (x.name === form.old!.name ? p : x))
               : [...config.projects, next];
             await save(all.map((x) => (x === p ? next : x)));
-            if (detect) setInfo({ name: next.name, detect: true });
+            if (detect) setForm({ old: next, detect: true });
             setForm(null);
           }} />
       )}
-      {config.projects.filter((p) => p.name === info?.name).map((p) => (
-        <InfoModal key={p.name} project={p} detect={info!.detect} onClose={() => setInfo(null)}
-          onSave={(changes) => save(config.projects.map((x) => (x.name === p.name ? { ...x, ...changes } : x)))} />
+      {config.projects.filter((p) => p.name === info).map((p) => (
+        <InfoModal key={p.name} project={p} onClose={() => setInfo("")} />
       ))}
       {config.projects.filter((p) => p.name === gitFor).map((p) => (
         <GitModal key={p.name} project={p} onClose={() => setGitFor("")}
