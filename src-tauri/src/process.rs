@@ -8,6 +8,7 @@ use std::{
     thread,
     time::{Duration, Instant},
 };
+use sysinfo::{Pid, ProcessesToUpdate, System};
 use tauri::{AppHandle, Emitter, Manager, State};
 
 struct Running { child: Child, since: Instant, stopping: bool }
@@ -71,11 +72,62 @@ pub fn start_project(app: AppHandle, state: State<Processes>, name: String) -> R
     Ok(())
 }
 
-fn taskkill(pid: u32, force: bool) -> Result<(), String> {
+type Member = (Pid, u64, String); // id, start time, file name
+
+// Everything launched under the project, found before anything exits
+fn tree(sys: &System, root: u32) -> Vec<Member> {
+    let member = |id: Pid, p: &sysinfo::Process| (id, p.start_time(), p.name().to_string_lossy().to_lowercase());
+    let root = Pid::from_u32(root);
+    let mut found: Vec<Member> = sys.process(root).map(|p| member(root, p)).into_iter().collect();
+    let mut i = 0;
+    while i < found.len() {
+        let (parent, since, _) = found[i].clone();
+        for (id, p) in sys.processes() {
+            // The start time check guards against reused process ids.
+            if p.parent() == Some(parent) && p.start_time() >= since && !found.iter().any(|m| m.0 == *id) {
+                found.push(member(*id, p));
+            }
+        }
+        i += 1;
+    }
+    found
+}
+
+fn alive(sys: &System, m: &Member) -> bool {
+    sys.process(m.0).is_some_and(|p| p.start_time() == m.1)
+}
+
+// Without force this asks a window to close, and returns whether it could ask.
+fn taskkill(pid: Pid, force: bool) -> bool {
     let mut cmd = hidden("taskkill");
-    cmd.args(["/PID", &pid.to_string(), "/T"]);
+    cmd.args(["/PID", &pid.as_u32().to_string()]);
     if force { cmd.arg("/F"); }
-    cmd.output().map(|_| ()).map_err(|e| e.to_string())
+    cmd.output().is_ok_and(|o| o.status.success())
+}
+
+fn shut_down(app: &AppHandle, name: &str, root: u32) {
+    let mut sys = System::new();
+    sys.refresh_processes(ProcessesToUpdate::All, true);
+    let members = tree(&sys, root);
+    let asked: Vec<&Member> = members.iter()
+        .filter(|m| m.2 != "msedgewebview2.exe" && m.2 != "conhost.exe")
+        .filter(|m| taskkill(m.0, false))
+        .collect();
+    // Give the windows up to 15 seconds to clean up and exit.
+    for _ in 0..30 {
+        sys.refresh_processes(ProcessesToUpdate::All, true);
+        if !asked.iter().any(|m| alive(&sys, m)) { break; }
+        thread::sleep(Duration::from_millis(500));
+    }
+    for m in asked.iter().filter(|m| alive(&sys, m)) {
+        log(app, name, format!("[RDCC] {} didn’t close in time, forcing it", m.2));
+    }
+    // Let launchers such as npm finish on their own before clearing leftovers.
+    thread::sleep(Duration::from_secs(2));
+    sys.refresh_processes(ProcessesToUpdate::All, true);
+    for m in members.iter().filter(|m| alive(&sys, m)) {
+        taskkill(m.0, true);
+    }
 }
 
 #[tauri::command]
@@ -87,21 +139,19 @@ pub fn stop_project(app: AppHandle, state: State<Processes>, name: String) -> Re
         r.child.id()
     };
     thread::spawn(move || {
-        // Ask the window to close first, then force it after 8 seconds.
-        if let Err(e) = taskkill(pid, false) { log(&app, &name, format!("[RDCC] {e}")); }
-        for _ in 0..16 {
-            thread::sleep(Duration::from_millis(500));
-            let state = app.state::<Processes>();
-            let Ok(mut map) = state.0.lock() else { return };
-            match map.get_mut(&name) {
-                Some(r) if r.child.id() == pid => {
-                    if !matches!(r.child.try_wait(), Ok(None)) { return; }
-                }
-                _ => return,
+        shut_down(&app, &name, pid);
+        thread::sleep(Duration::from_millis(500));
+        let state = app.state::<Processes>();
+        let Ok(mut map) = state.0.lock() else { return };
+        if let Some(r) = map.get_mut(&name) {
+            if matches!(r.child.try_wait(), Ok(None)) {
+                r.stopping = false;
+                log(&app, &name, "[RDCC] Couldn’t stop it".into());
+            } else {
+                map.remove(&name);
+                log(&app, &name, "[RDCC] Stopped".into());
             }
         }
-        log(&app, &name, "[RDCC] Didn’t close, forcing it".into());
-        if let Err(e) = taskkill(pid, true) { log(&app, &name, format!("[RDCC] {e}")); }
     });
     Ok(())
 }
@@ -109,7 +159,7 @@ pub fn stop_project(app: AppHandle, state: State<Processes>, name: String) -> Re
 #[tauri::command]
 pub fn get_statuses(app: AppHandle, state: State<Processes>) -> Result<Vec<Status>, String> {
     let mut map = state.0.lock().map_err(|e| e.to_string())?;
-    map.retain(|name, r| match r.child.try_wait() {
+    map.retain(|name, r| r.stopping || match r.child.try_wait() {
         Ok(Some(code)) => {
             log(&app, name, format!("[RDCC] Exited ({code})"));
             false

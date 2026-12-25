@@ -47,3 +47,27 @@ pub fn get_config(app: AppHandle) -> Result<Config, String> {
         Err(e) => Config { path, projects: vec![], error: Some(e) },
     })
 }
+
+#[tauri::command]
+pub fn save_projects(app: AppHandle, projects: Vec<Project>) -> Result<(), String> {
+    let mut names = std::collections::HashSet::new();
+    for p in &projects {
+        if p.name.trim().is_empty() || p.command.trim().is_empty() {
+            return Err("Every project needs a name and something to run".into());
+        }
+        if !names.insert(&p.name) {
+            return Err(format!("There is already a project named {}", p.name));
+        }
+    }
+    let text = serde_json::to_string_pretty(&projects).map_err(|e| e.to_string())?;
+    fs::write(path(&app)?, text).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn read_scripts(folder: String) -> Result<Vec<String>, String> {
+    let text = fs::read_to_string(PathBuf::from(folder).join("package.json"))
+        .map_err(|e| format!("Couldn’t read package.json: {e}"))?;
+    let json: serde_json::Value = serde_json::from_str(text.trim_start_matches('\u{feff}'))
+        .map_err(|e| e.to_string())?;
+    Ok(json["scripts"].as_object().map(|s| s.keys().cloned().collect()).unwrap_or_default())
+}

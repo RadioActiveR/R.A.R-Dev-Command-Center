@@ -6,8 +6,8 @@ import ProjectList from "./ProjectList";
 const gb = (bytes: number) => (bytes / 1024 ** 3).toFixed(1);
 const rate = (b: number) => (b > 1048576 ? `${(b / 1048576).toFixed(1)} MB/s` : `${(b / 1024).toFixed(0)} KB/s`);
 
-export default function Overview({ projects }: { projects: ProjectsState }) {
-  const { data: m, history, error, battery } = useMetrics();
+export default function Overview({ projects, refresh }: { projects: ProjectsState; refresh: number }) {
+  const { data: m, history, error, battery } = useMetrics(refresh);
   const g = m?.gpu;
   const pct = (v: number | null | undefined) => (v == null ? "n/a" : `${Math.round(v)}%`);
   const vram = g?.used != null && g.total != null

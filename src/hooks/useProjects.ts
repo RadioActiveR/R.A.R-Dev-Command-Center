@@ -32,7 +32,12 @@ export function useProjects() {
     invoke(command, { name }).catch((e) => setError(String(e)));
   };
 
-  return { config, statuses, logs, error, reload, run };
+  const save = async (projects: Project[]) => {
+    await invoke("save_projects", { projects });
+    reload();
+  };
+
+  return { config, statuses, logs, error, reload, run, save };
 }
 
 export type ProjectsState = ReturnType<typeof useProjects>;

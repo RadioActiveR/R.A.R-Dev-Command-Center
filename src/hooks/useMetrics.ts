@@ -9,7 +9,7 @@ export type Metrics = {
 };
 export type History = { cpu: number[]; ram: number[]; gpu: number[] };
 
-export function useMetrics() {
+export function useMetrics(refresh: number) {
   const [data, setData] = useState<Metrics | null>(null);
   const [history, setHistory] = useState<History>({ cpu: [], ram: [], gpu: [] });
   const [error, setError] = useState("");
@@ -20,6 +20,7 @@ export function useMetrics() {
     let alive = true;
     let first = true;
     async function poll() {
+      const began = performance.now();
       try {
         if (!(await getCurrentWindow().isMinimized())) {
           const m = await invoke<Metrics>("get_metrics");
@@ -28,7 +29,7 @@ export function useMetrics() {
           setError("");
           // The first CPU sample has nothing to compare against, so keep it off the graph.
           if (!first) {
-            const add = (a: number[], v: number | null | undefined) => (v == null ? a : [...a, v].slice(-40));
+            const add = (a: number[], v: number | null | undefined) => (v == null ? a : [...a, v].slice(-120));
             setHistory((h) => ({
               cpu: add(h.cpu, m.cpu),
               ram: add(h.ram, (m.ram_used / m.ram_total) * 100),
@@ -42,11 +43,11 @@ export function useMetrics() {
       } catch (e) {
         if (alive) setError(`Couldn’t read system status: ${e}`);
       }
-      if (alive) timer = window.setTimeout(poll, 3000);
+      if (alive) timer = window.setTimeout(poll, Math.max(0, refresh - (performance.now() - began)));
     }
     poll();
     return () => { alive = false; clearTimeout(timer); };
-  }, []);
+  }, [refresh]);
 
   return { data, history, error, battery };
 }
