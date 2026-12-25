@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import { getVersion } from "@tauri-apps/api/app";
 import SettingsMenu from "./components/SettingsMenu";
 import { useSettings } from "./hooks/useSettings";
 import Overview from "./components/Overview";
@@ -14,6 +15,10 @@ export default function App() {
   const projects = useProjects();
   const [settings, setSettings] = useSettings();
   const [menu, setMenu] = useState(false);
+  const [version, setVersion] = useState("");
+  useEffect(() => {
+    getVersion().then(setVersion).catch(console.error);
+  }, []);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.key !== "F11") return;
@@ -25,6 +30,13 @@ export default function App() {
   }, []);
   return (
     <div className="app">
+      <header className="brand">
+        <span className="logo" aria-hidden="true">☢&#xFE0E;</span>
+        <div>
+          <h1>Rad’s Dev Command Center • RDCC</h1>
+          <span className="tag">{version && `v${version} • `}Tauri</span>
+        </div>
+      </header>
       <Sidebar page={page} onSelect={setPage} onSettings={() => setMenu(true)} />
       <main>
         {page === "Overview"

@@ -1,6 +1,6 @@
 use serde::Serialize;
 use std::{process::Command, sync::Mutex, time::Instant};
-use sysinfo::{Disks, Networks, System};
+use sysinfo::{CpuRefreshKind, Disks, Networks, System};
 
 pub struct Monitor(Mutex<(System, Networks, Instant)>);
 
@@ -11,7 +11,10 @@ impl Monitor {
 }
 
 #[derive(Serialize)]
-pub struct Gpu { load: Option<f32>, used: Option<f32>, total: Option<f32>, temp: Option<f32> }
+pub struct Gpu {
+    name: String, load: Option<f32>, used: Option<f32>, total: Option<f32>,
+    temp: Option<f32>, watts: Option<f32>, mhz: Option<f32>,
+}
 
 #[derive(Serialize)]
 pub struct Disk { name: String, used: u64, total: u64 }
@@ -19,13 +22,14 @@ pub struct Disk { name: String, used: u64, total: u64 }
 #[derive(Serialize)]
 pub struct Metrics {
     cpu: f32, ram_used: u64, ram_total: u64, uptime: u64,
+    cores: Vec<f32>, ghz: f32, swap_used: u64, swap_total: u64,
     down: f64, up: f64, disks: Vec<Disk>, gpu: Option<Gpu>,
 }
 
 fn gpu() -> Option<Gpu> {
     let mut cmd = Command::new("nvidia-smi");
     cmd.args([
-        "--query-gpu=utilization.gpu,memory.used,memory.total,temperature.gpu",
+        "--query-gpu=name,utilization.gpu,memory.used,memory.total,temperature.gpu,power.draw,clocks.sm",
         "--format=csv,noheader,nounits",
     ]);
     #[cfg(windows)]
@@ -35,9 +39,11 @@ fn gpu() -> Option<Gpu> {
     }
     let out = cmd.output().ok().filter(|o| o.status.success())?;
     let text = String::from_utf8_lossy(&out.stdout);
-    let v: Vec<Option<f32>> = text.lines().next()?.split(',').map(|s| s.trim().parse().ok()).collect();
+    let mut fields = text.lines().next()?.split(',').map(str::trim);
+    let name = fields.next()?.to_string();
+    let v: Vec<Option<f32>> = fields.map(|s| s.parse().ok()).collect();
     match v[..] {
-        [load, used, total, temp] => Some(Gpu { load, used, total, temp }),
+        [load, used, total, temp, watts, mhz] => Some(Gpu { name, load, used, total, temp, watts, mhz }),
         _ => None,
     }
 }
@@ -47,7 +53,7 @@ pub async fn get_metrics(monitor: tauri::State<'_, Monitor>) -> Result<Metrics, 
     let gpu = gpu();
     let mut guard = monitor.0.lock().map_err(|e| e.to_string())?;
     let (sys, net, last) = &mut *guard;
-    sys.refresh_cpu_usage();
+    sys.refresh_cpu_specifics(CpuRefreshKind::nothing().with_cpu_usage().with_frequency());
     sys.refresh_memory();
     net.refresh(true);
     let secs = last.elapsed().as_secs_f64().max(0.1);
@@ -58,6 +64,10 @@ pub async fn get_metrics(monitor: tauri::State<'_, Monitor>) -> Result<Metrics, 
         ram_used: sys.used_memory(),
         ram_total: sys.total_memory(),
         uptime: System::uptime(),
+        cores: sys.cpus().iter().map(|c| c.cpu_usage()).collect(),
+        ghz: sys.cpus().first().map_or(0.0, |c| c.frequency() as f32 / 1000.0),
+        swap_used: sys.used_swap(),
+        swap_total: sys.total_swap(),
         down: rx as f64 / secs,
         up: tx as f64 / secs,
         disks: Disks::new_with_refreshed_list().iter().map(|d| Disk {

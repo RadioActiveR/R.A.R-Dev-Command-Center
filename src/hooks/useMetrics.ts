@@ -4,14 +4,15 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 
 export type Metrics = {
   cpu: number; ram_used: number; ram_total: number; uptime: number; down: number; up: number;
+  cores: number[]; ghz: number; swap_used: number; swap_total: number;
   disks: { name: string; used: number; total: number }[];
-  gpu: { load: number | null; used: number | null; total: number | null; temp: number | null } | null;
+  gpu: { name: string; watts: number | null; mhz: number | null; load: number | null; used: number | null; total: number | null; temp: number | null } | null;
 };
-export type History = { cpu: number[]; ram: number[]; gpu: number[] };
+export type History = { cpu: number[]; ram: number[]; gpu: number[]; vram: number[] };
 
 export function useMetrics(refresh: number) {
   const [data, setData] = useState<Metrics | null>(null);
-  const [history, setHistory] = useState<History>({ cpu: [], ram: [], gpu: [] });
+  const [history, setHistory] = useState<History>({ cpu: [], ram: [], gpu: [], vram: [] });
   const [error, setError] = useState("");
   const [battery, setBattery] = useState("n/a");
 
@@ -34,6 +35,7 @@ export function useMetrics(refresh: number) {
               cpu: add(h.cpu, m.cpu),
               ram: add(h.ram, (m.ram_used / m.ram_total) * 100),
               gpu: add(h.gpu, m.gpu?.load),
+              vram: add(h.vram, m.gpu?.used != null && m.gpu.total ? (m.gpu.used / m.gpu.total) * 100 : null),
             }));
           }
           first = false;

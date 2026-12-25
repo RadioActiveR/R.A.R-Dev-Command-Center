@@ -5,36 +5,46 @@ import ProjectList from "./ProjectList";
 
 const gb = (bytes: number) => (bytes / 1024 ** 3).toFixed(1);
 const rate = (b: number) => (b > 1048576 ? `${(b / 1048576).toFixed(1)} MB/s` : `${(b / 1024).toFixed(0)} KB/s`);
+const show = (v: number | null | undefined, unit: string) => (v == null ? "n/a" : `${v}${unit}`);
 
 export default function Overview({ projects, refresh }: { projects: ProjectsState; refresh: number }) {
   const { data: m, history, error, battery } = useMetrics(refresh);
   const g = m?.gpu;
-  const pct = (v: number | null | undefined) => (v == null ? "n/a" : `${Math.round(v)}%`);
+  const last = (a: number[]) => a[a.length - 1] ?? null;
   const vram = g?.used != null && g.total != null
-    ? `VRAM ${(g.used / 1024).toFixed(1)} of ${(g.total / 1024).toFixed(1)} GB`
-    : "VRAM n/a";
-  const up = m ? `${Math.floor(m.uptime / 3600)} h ${Math.floor((m.uptime % 3600) / 60)} min` : "n/a";
+    ? `${(g.used / 1024).toFixed(1)} of ${(g.total / 1024).toFixed(1)} GB` : "n/a";
+  const none = m && !g ? "nvidia-smi didn’t respond" : "n/a";
 
   return (
     <>
-      <h2>Laptop status</h2>
       {error && <p className="error" role="alert">{error}</p>}
       <div className="grid">
-        <Gauge label="CPU" value={pct(history.cpu.length ? m?.cpu : null)} detail="All cores" points={history.cpu} />
-        <Gauge label="RAM" value={pct(history.ram[history.ram.length - 1])}
-          detail={m ? `${gb(m.ram_used)} of ${gb(m.ram_total)} GB` : "n/a"} points={history.ram} />
-        <Gauge label="GPU" value={pct(g?.load)}
-          detail={m && !g ? "n/a: nvidia-smi didn’t respond" : `${vram}, ${g?.temp ?? "n/a"} °C`} points={history.gpu} />
+        <Gauge label="CPU" color="var(--hack)" value={last(history.cpu)} points={history.cpu}>
+          <small>{m ? `${m.ghz.toFixed(2)} GHz, ${m.cores.length} threads` : "n/a"}</small>
+          <div className="cores" aria-label="Load per CPU thread">
+            {m?.cores.map((c, i) => <i key={i} style={{ height: `${Math.max(6, c)}%` }} />)}
+          </div>
+        </Gauge>
+        <Gauge label="RAM" color="var(--nuke)" value={last(history.ram)} points={history.ram}>
+          <small>{m ? `${gb(m.ram_used)} of ${gb(m.ram_total)} GB` : "n/a"}</small>
+          <small>Swap {m ? `${gb(m.swap_used)} of ${gb(m.swap_total)} GB` : "n/a"}</small>
+        </Gauge>
+        <Gauge label="GPU" color="var(--tech)" value={g?.load ?? null} points={history.gpu}>
+          <small>{g?.name ?? none}</small>
+          <small>{show(g?.temp, " °C")} · {show(g?.watts, " W")} · {show(g?.mhz, " MHz")}</small>
+        </Gauge>
+        <Gauge label="GPU memory" color="var(--mem)" points={history.vram}
+          value={g?.used != null && g.total ? (g.used / g.total) * 100 : null}>
+          <small>Dedicated</small>
+          <small>{vram}</small>
+        </Gauge>
       </div>
-      <dl className="box readouts">
-        {m?.disks.map((d) => (
-          <div key={d.name}><dt>Disk {d.name}</dt><dd>{gb(d.used)} of {gb(d.total)} GB</dd></div>
-        ))}
-        <div><dt>Download</dt><dd>{m ? rate(m.down) : "n/a"}</dd></div>
-        <div><dt>Upload</dt><dd>{m ? rate(m.up) : "n/a"}</dd></div>
-        <div><dt>Battery</dt><dd>{battery}</dd></div>
-        <div><dt>Uptime</dt><dd>{up}</dd></div>
-      </dl>
+      <div className="box readouts">
+        {m?.disks.map((d) => <span key={d.name}>Disk {d.name} <b>{gb(d.used)} of {gb(d.total)} GB used</b></span>)}
+        <span>Net <b>↓ {m ? rate(m.down) : "n/a"} ↑ {m ? rate(m.up) : "n/a"}</b></span>
+        <span>Battery <b>{battery}</b></span>
+        <span>Uptime <b>{m ? `${Math.floor(m.uptime / 3600)} h ${Math.floor((m.uptime % 3600) / 60)} min` : "n/a"}</b></span>
+      </div>
       <ProjectList state={projects} />
     </>
   );
