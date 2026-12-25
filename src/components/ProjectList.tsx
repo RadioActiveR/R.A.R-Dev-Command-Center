@@ -2,6 +2,8 @@ import { useState } from "react";
 import type { ProjectsState } from "../hooks/useProjects";
 import LogPanel from "./LogPanel";
 import PortsPanel from "./PortsPanel";
+import InfoModal from "./InfoModal";
+import GitModal from "./GitModal";
 import ProjectForm from "./ProjectForm";
 import type { Project } from "../projects";
 
@@ -13,6 +15,8 @@ export default function ProjectList({ state, category }: { state: ProjectsState;
   const [search, setSearch] = useState("");
   const [form, setForm] = useState<{ old?: Project } | null>(null);
   const [doomed, setDoomed] = useState("");
+  const [info, setInfo] = useState<{ name: string; detect: boolean } | null>(null);
+  const [gitFor, setGitFor] = useState("");
   const [saveError, setSaveError] = useState("");
   const { config, statuses, logs, failed, clearLogs, ports, error, reload, run, save } = state;
   // Without a category this is the Overview: favorites, plus anything running.
@@ -58,6 +62,9 @@ export default function ProjectList({ state, category }: { state: ProjectsState;
                     {s ? "■ Stop" : "▶ Start"}
                   </button>
                   <button onClick={() => setTab(p.name)}>Logs</button>
+                  <button className="info" aria-label={`Info about ${p.name}`} title="Info"
+                    onClick={() => setInfo({ name: p.name, detect: false })}>i</button>
+                  {p.git && p.command === "npm.cmd" && <button onClick={() => setGitFor(p.name)}>Git</button>}
                   <button disabled={!!s} onClick={() => setForm({ old: p })}>Edit</button>
                   <button disabled={!!s} aria-label={`Remove ${p.name}`} title="Remove from RDCC" onClick={() => {
                     if (doomed !== p.name) return setDoomed(p.name);
@@ -84,18 +91,28 @@ export default function ProjectList({ state, category }: { state: ProjectsState;
       </section>
       <div className="side">
         <LogPanel names={config.projects.map((p) => p.name)} logs={logs} tab={tab} onTab={setTab} onClear={clearLogs} />
-        <PortsPanel ports={ports.filter((x) => statuses.some((s) => s.name === x.name))} />
+        <PortsPanel projects={config.projects} statuses={statuses} scan={ports} />
       </div>
       {form && (
         <ProjectForm initial={form.old} category={category} onClose={() => setForm(null)}
-          onSave={async (p) => {
+          onSave={async (p, detect) => {
+            const next = { ...form.old, ...p };
             const all = form.old
               ? config.projects.map((x) => (x.name === form.old!.name ? p : x))
-              : [...config.projects, p];
-            await save(all.map((x) => (x === p ? { ...p, favorite: form.old?.favorite } : x)));
+              : [...config.projects, next];
+            await save(all.map((x) => (x === p ? next : x)));
+            if (detect) setInfo({ name: next.name, detect: true });
             setForm(null);
           }} />
       )}
+      {config.projects.filter((p) => p.name === info?.name).map((p) => (
+        <InfoModal key={p.name} project={p} detect={info!.detect} onClose={() => setInfo(null)}
+          onSave={(changes) => save(config.projects.map((x) => (x.name === p.name ? { ...x, ...changes } : x)))} />
+      ))}
+      {config.projects.filter((p) => p.name === gitFor).map((p) => (
+        <GitModal key={p.name} project={p} onClose={() => setGitFor("")}
+          onRepo={(repo) => save(config.projects.map((x) => (x.name === p.name ? { ...x, repo } : x)))} />
+      ))}
     </div>
   );
 }

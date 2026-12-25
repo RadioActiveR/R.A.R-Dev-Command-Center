@@ -13,6 +13,16 @@ pub struct Project {
     pub args: Vec<String>,
     #[serde(default)]
     pub favorite: bool,
+    #[serde(default)]
+    pub git: bool,
+    #[serde(default)]
+    pub repo: String,
+    #[serde(default)]
+    pub description: String,
+    #[serde(default)]
+    pub specs: String,
+    #[serde(default)]
+    pub ports: Vec<u16>,
 }
 
 const STARTER: &str = r#"[

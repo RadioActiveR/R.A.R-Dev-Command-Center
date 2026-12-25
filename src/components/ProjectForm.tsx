@@ -4,7 +4,7 @@ import { open } from "@tauri-apps/plugin-dialog";
 import { PAGES, type Project } from "../projects";
 
 export default function ProjectForm({ initial, category, onSave, onClose }: {
-  initial?: Project; category?: string; onSave: (p: Project) => Promise<void>; onClose: () => void;
+  initial?: Project; category?: string; onSave: (p: Project, detect: boolean) => Promise<void>; onClose: () => void;
 }) {
   const wasNpm = !initial || (initial.command === "npm.cmd" && initial.args[0] === "run");
   const [name, setName] = useState(initial?.name ?? "");
@@ -14,6 +14,8 @@ export default function ProjectForm({ initial, category, onSave, onClose }: {
   const [script, setScript] = useState(wasNpm ? initial?.args[1] ?? "" : "");
   const [program, setProgram] = useState(wasNpm ? "" : initial!.command);
   const [extra, setExtra] = useState((initial?.args.slice(wasNpm ? 2 : 0) ?? []).join(" "));
+  const [useGit, setUseGit] = useState(initial?.git ?? false);
+  const [detect, setDetect] = useState(!initial);
   const [scripts, setScripts] = useState<string[]>([]);
   const [error, setError] = useState("");
 
@@ -44,7 +46,9 @@ export default function ProjectForm({ initial, category, onSave, onClose }: {
       name: name.trim(), category: group, cwd: folder,
       command: npm ? "npm.cmd" : program,
       args: npm ? ["run", script, ...rest] : rest,
-    }).catch((e) => setError(String(e)));
+      git: npm && useGit,
+      repo: folder === initial?.cwd ? initial?.repo : "",
+    }, npm && detect).catch((e) => setError(String(e)));
   }
 
   return (
@@ -76,6 +80,15 @@ export default function ProjectForm({ initial, category, onSave, onClose }: {
             {PAGES.filter((p) => p !== "Overview").map((p) => <option key={p}>{p}</option>)}
           </select>
         </label>
+        {npm && (
+          <>
+            <label className="check"><input type="checkbox" checked={useGit} onChange={(e) => setUseGit(e.target.checked)} />Use Git</label>
+            {!initial && (
+              <label className="check"><input type="checkbox" checked={detect} onChange={(e) => setDetect(e.target.checked)} />
+                Detect port now (this starts the project, then stops it)</label>
+            )}
+          </>
+        )}
         {error && <p className="error" role="alert">{error}</p>}
         <div className="actions">
           <button onClick={onClose}>Cancel</button>

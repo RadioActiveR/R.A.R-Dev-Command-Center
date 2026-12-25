@@ -96,3 +96,13 @@ h2 small { display: inline; margin-left: 8px; }
 .star { border: 0; background: none; padding: 0 4px; font-size: 18px; color: var(--muted); }
 .star[aria-pressed="true"] { color: var(--nuke); }
 .trash { margin: 0; width: 16px; height: 16px; }
+.port span:first-child { margin-right: auto; }
+.port span { margin-right: 0; }
+.tag.live, .success { color: var(--hack); }
+.warn, .tag.warn { color: var(--nuke); }
+.success { font-size: 18px; }
+.info { width: 28px; padding: 3px 0 !important; font-family: Georgia, serif !important; font-style: italic; }
+.check { flex-direction: row; align-items: center; gap: 8px; }
+textarea { font: inherit; color: var(--text); background: var(--control); border: 1px solid var(--line2); border-radius: 8px; padding: 6px 10px; resize: vertical; }
+.modal > div > * { flex-shrink: 0; }
+pre.files { height: auto; max-height: 120px; margin: 0; }

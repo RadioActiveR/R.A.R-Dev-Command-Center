@@ -26,7 +26,7 @@ fn log(app: &AppHandle, name: &str, line: String) {
     let _ = app.emit("log", Line { name: name.into(), line });
 }
 
-fn hidden(program: &str) -> Command {
+pub(crate) fn hidden(program: &str) -> Command {
     #[allow(unused_mut)]
     let mut cmd = Command::new(program);
     #[cfg(windows)]
@@ -172,16 +172,16 @@ pub fn get_statuses(app: AppHandle, state: State<Processes>) -> Result<Vec<Statu
 }
 
 #[derive(Serialize)]
+pub struct Scan { running: Vec<Ports>, busy: Vec<u16> }
+
+#[derive(Serialize)]
 pub struct Ports { name: String, ports: Vec<u16> }
 
 // Listening TCP ports of each running project and everything it launched
 #[tauri::command]
-pub async fn get_ports(state: State<'_, Processes>) -> Result<Vec<Ports>, String> {
+pub async fn get_ports(state: State<'_, Processes>) -> Result<Scan, String> {
     let roots: Vec<(String, u32)> = state.0.lock().map_err(|e| e.to_string())?
         .iter().map(|(name, r)| (name.clone(), r.child.id())).collect();
-    if roots.is_empty() {
-        return Ok(vec![]);
-    }
     let out = hidden("netstat").arg("-ano").output().map_err(|e| format!("netstat: {e}"))?;
     let text = String::from_utf8_lossy(&out.stdout);
     // A listening socket has no remote end. This holds in any Windows language.
@@ -194,11 +194,12 @@ pub async fn get_ports(state: State<'_, Processes>) -> Result<Vec<Ports>, String
     }).collect();
     let mut sys = System::new();
     sys.refresh_processes(ProcessesToUpdate::All, true);
-    Ok(roots.into_iter().map(|(name, root)| {
+    let running = roots.into_iter().map(|(name, root)| {
         let pids: Vec<u32> = tree(&sys, root).iter().map(|m| m.0.as_u32()).collect();
         let mut ports: Vec<u16> = listening.iter().filter(|l| pids.contains(&l.1)).map(|l| l.0).collect();
         ports.sort_unstable();
         ports.dedup();
         Ports { name, ports }
-    }).collect())
+    }).collect();
+    Ok(Scan { running, busy: listening.iter().map(|l| l.0).collect() })
 }

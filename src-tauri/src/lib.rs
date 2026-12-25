@@ -1,3 +1,4 @@
+mod git;
 mod metrics;
 mod process;
 mod projects;
@@ -31,6 +32,9 @@ pub fn run() {
             process::stop_project,
             process::get_statuses,
             process::get_ports,
+            git::git_info,
+            git::git_set_remote,
+            git::git_push,
             projects::save_projects,
             projects::read_scripts,
             toggle_fullscreen

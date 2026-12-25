@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import type { Ports, Project, Status } from "../projects";
+import type { Scan, Project, Status } from "../projects";
 
 export type LogLine = { id: number; time: string; name: string; line: string };
 let nextId = 0;
@@ -13,7 +13,7 @@ export function useProjects() {
   const [logs, setLogs] = useState<LogLine[]>([]);
   const [failed, setFailed] = useState<Record<string, string>>({});
   const [error, setError] = useState("");
-  const [ports, setPorts] = useState<Ports[]>([]);
+  const [ports, setPorts] = useState<Scan>({ running: [], busy: [] });
 
   const addLog = useCallback((name: string, line: string) => {
     const entry = { id: nextId++, time: new Date().toLocaleTimeString("en-GB"), name, line };
@@ -34,7 +34,7 @@ export function useProjects() {
       invoke<Status[]>("get_statuses").then(setStatuses).catch((e) => setError(String(e)));
     }, 1000);
     const scan = setInterval(() => {
-      invoke<Ports[]>("get_ports").then(setPorts).catch((e) => setError(String(e)));
+      invoke<Scan>("get_ports").then(setPorts).catch((e) => setError(String(e)));
     }, 3000);
     return () => { clearInterval(scan); clearInterval(timer); unlisten.then((f) => f()); };
   }, [reload, addLog]);
@@ -52,6 +52,19 @@ export function useProjects() {
     await invoke("save_projects", { projects });
     reload();
   };
+
+  // Remember ports for projects that have none saved, once they have had time to start.
+  useEffect(() => {
+    let changed = false;
+    const next = config.projects.map((p) => {
+      const found = ports.running.find((x) => x.name === p.name)?.ports ?? [];
+      const age = statuses.find((x) => x.name === p.name)?.seconds ?? 0;
+      if (p.ports?.length || !found.length || age < 20) return p;
+      changed = true;
+      return { ...p, ports: found };
+    });
+    if (changed && !config.error) save(next).catch((e) => setError(String(e)));
+  }, [ports]);
 
   const clearLogs = () => setLogs([]);
 
