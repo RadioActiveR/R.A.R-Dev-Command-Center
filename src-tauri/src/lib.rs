@@ -30,6 +30,7 @@ pub fn run() {
             process::start_project,
             process::stop_project,
             process::get_statuses,
+            process::get_ports,
             projects::save_projects,
             projects::read_scripts,
             toggle_fullscreen

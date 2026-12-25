@@ -11,6 +11,8 @@ pub struct Project {
     pub command: String,
     #[serde(default)]
     pub args: Vec<String>,
+    #[serde(default)]
+    pub favorite: bool,
 }
 
 const STARTER: &str = r#"[

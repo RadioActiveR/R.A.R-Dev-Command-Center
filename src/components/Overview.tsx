@@ -40,7 +40,7 @@ export default function Overview({ projects, refresh }: { projects: ProjectsStat
         </Gauge>
       </div>
       <div className="box readouts">
-        {m?.disks.map((d) => <span key={d.name}>Disk {d.name} <b>{gb(d.used)} of {gb(d.total)} GB used</b></span>)}
+        {m?.disks.map((d) => <span key={d.name}>Disk {d.name} <b>{gb(d.used)} of {gb(d.total)} GB used, {gb(d.total - d.used)} GB free</b></span>)}
         <span>Net <b>↓ {m ? rate(m.down) : "n/a"} ↑ {m ? rate(m.up) : "n/a"}</b></span>
         <span>Battery <b>{battery}</b></span>
         <span>Uptime <b>{m ? `${Math.floor(m.uptime / 3600)} h ${Math.floor((m.uptime % 3600) / 60)} min` : "n/a"}</b></span>

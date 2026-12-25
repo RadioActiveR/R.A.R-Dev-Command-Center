@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import type { Project, Status } from "../projects";
+import type { Ports, Project, Status } from "../projects";
 
 export type LogLine = { id: number; time: string; name: string; line: string };
 let nextId = 0;
@@ -13,6 +13,7 @@ export function useProjects() {
   const [logs, setLogs] = useState<LogLine[]>([]);
   const [failed, setFailed] = useState<Record<string, string>>({});
   const [error, setError] = useState("");
+  const [ports, setPorts] = useState<Ports[]>([]);
 
   const addLog = useCallback((name: string, line: string) => {
     const entry = { id: nextId++, time: new Date().toLocaleTimeString("en-GB"), name, line };
@@ -32,7 +33,10 @@ export function useProjects() {
     const timer = setInterval(() => {
       invoke<Status[]>("get_statuses").then(setStatuses).catch((e) => setError(String(e)));
     }, 1000);
-    return () => { clearInterval(timer); unlisten.then((f) => f()); };
+    const scan = setInterval(() => {
+      invoke<Ports[]>("get_ports").then(setPorts).catch((e) => setError(String(e)));
+    }, 3000);
+    return () => { clearInterval(scan); clearInterval(timer); unlisten.then((f) => f()); };
   }, [reload, addLog]);
 
   const run = (command: "start_project" | "stop_project", name: string) => {
@@ -51,7 +55,7 @@ export function useProjects() {
 
   const clearLogs = () => setLogs([]);
 
-  return { failed, clearLogs, config, statuses, logs, error, reload, run, save };
+  return { ports, failed, clearLogs, config, statuses, logs, error, reload, run, save };
 }
 
 export type ProjectsState = ReturnType<typeof useProjects>;
