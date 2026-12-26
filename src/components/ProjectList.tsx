@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { ProjectsState } from "../hooks/useProjects";
 import { invoke } from "@tauri-apps/api/core";
+import Icon, { BranchBadge } from "./Icons";
 import LogPanel from "./LogPanel";
 import PortsPanel from "./PortsPanel";
 import InfoModal from "./InfoModal";
@@ -82,36 +83,53 @@ export default function ProjectList({ state, category }: { state: ProjectsState;
                 </header>
                 <small>{bad || `${p.command.split(/[\\/]/).pop()} ${p.args.join(" ")}`}</small>
                 <footer>
-                  {(s || !p.hide_start) && <button className="primary" disabled={s?.stopping}
-                    onClick={() => run(s ? "stop_project" : "start_project", p.name)}>
-                    {s ? "■ Stop" : "▶ Start"}
-                  </button>}
-                  {!p.hide_logs && <button onClick={() => setTab(p.name)}>Logs</button>}
-                  <button className="info" aria-label={`Info about ${p.name}`} title="Info"
-                    onClick={() => setInfo(p.name)}>i</button>
-                  {p.git && p.command === "npm.cmd" && <button onClick={() => setGitFor(p.name)}>Git</button>}
-                  {p.cwd && (
-                    <button aria-label={`Open folder of ${p.name}`} title="Open folder"
-                      onClick={() => invoke("open_folder", { path: p.cwd }).catch((e) => setSaveError(String(e)))}>
-                      <svg className="icon trash" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z" /></svg>
+                  {(s || !p.hide_start) && (
+                    <button className="primary" disabled={s?.stopping}
+                      onClick={() => run(s ? "stop_project" : "start_project", p.name)}>
+                      {s ? "■ Stop" : "▶ Start"}
                     </button>
                   )}
-                  {p.cwd && p.command === "npm.cmd" && (
-                    <button aria-label={`Open ${p.name} in VS Code`} title="Open in VS Code"
-                      onClick={() => invoke("open_code", { path: p.cwd }).catch((e) => setSaveError(String(e)))}>&lt;/&gt;</button>
+                  {!p.hide_info && (
+                    <button className="round" aria-label={`Info about ${p.name}`} title="Info" onClick={() => setInfo(p.name)}>
+                      <Icon name="info" />
+                    </button>
                   )}
-                  <button onClick={() => setForm({ old: p })}>Edit</button>
-                  {!p.hide_remove && <button disabled={!!s} aria-label={`Remove ${p.name}`} title="Remove from RDCC" onClick={() => {
-                    if (doomed !== p.name) return setDoomed(p.name);
-                    setDoomed("");
-                    save(config.projects.filter((x) => x !== p)).catch((e) => setSaveError(String(e)));
-                  }}>
-                    {doomed === p.name ? "Sure?" : (
-                      <svg className="icon trash" viewBox="0 0 24 24" aria-hidden="true">
-                        <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" />
-                      </svg>
-                    )}
-                  </button>}
+                  {!p.hide_logs && (
+                    <button className="round" aria-label={`Logs of ${p.name}`} title="Logs" onClick={() => setTab(p.name)}>
+                      <Icon name="logs" />
+                    </button>
+                  )}
+                  {p.cwd && !p.hide_folder && (
+                    <button className="round" aria-label={`Open folder of ${p.name}`} title="Open folder"
+                      onClick={() => invoke("open_folder", { path: p.cwd }).catch((e) => setSaveError(String(e)))}>
+                      <Icon name="folder" />
+                    </button>
+                  )}
+                  {p.cwd && p.command === "npm.cmd" && !p.hide_code && (
+                    <button className="round" aria-label={`Open ${p.name} in VS Code`} title="Open in VS Code"
+                      onClick={() => invoke("open_code", { path: p.cwd }).catch((e) => setSaveError(String(e)))}>
+                      <Icon name="code" />
+                    </button>
+                  )}
+                  {p.git && p.command === "npm.cmd" && (
+                    <button className="round" aria-label={`Git for ${p.name}`} title="Git" onClick={() => setGitFor(p.name)}>
+                      <BranchBadge />
+                    </button>
+                  )}
+                  <button className="round" aria-label={`Edit ${p.name}`} title="Edit and options"
+                    onClick={() => setForm({ old: p })}>
+                    <Icon name="more" />
+                  </button>
+                  {!p.hide_remove && (
+                    <button className={doomed === p.name ? "" : "round"} disabled={!!s}
+                      aria-label={`Remove ${p.name}`} title="Remove from RDCC" onClick={() => {
+                        if (doomed !== p.name) return setDoomed(p.name);
+                        setDoomed("");
+                        save(config.projects.filter((x) => x !== p)).catch((e) => setSaveError(String(e)));
+                      }}>
+                      {doomed === p.name ? "Sure?" : <Icon name="trash" />}
+                    </button>
+                  )}
                 </footer>
               </article>
             );

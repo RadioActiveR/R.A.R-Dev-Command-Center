@@ -23,6 +23,7 @@ export default function ProjectForm({ initial, category, running, autoDetect, on
   const [ports, setPorts] = useState((initial?.ports ?? []).join(", "));
   const [hide, setHide] = useState({
     hide_start: !!initial?.hide_start, hide_logs: !!initial?.hide_logs, hide_remove: !!initial?.hide_remove, hide_status: !!initial?.hide_status,
+    hide_info: !!initial?.hide_info, hide_folder: !!initial?.hide_folder, hide_code: !!initial?.hide_code,
   });
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -157,12 +158,17 @@ export default function ProjectForm({ initial, category, running, autoDetect, on
         <label>Ports (separate with commas)<input value={ports} onChange={(e) => setPorts(e.target.value)} /></label>
         {initial && <button disabled={busy} onClick={detectNow}>{busy ? "Detecting…" : "Detect port"}</button>}
         {message && <p role="status">{message}</p>}
-        {(["hide_start", "hide_logs", "hide_remove", "hide_status"] as const).map((key) => (
-          <label className="check" key={key}>
-            <input type="checkbox" checked={hide[key]} onChange={(e) => setHide({ ...hide, [key]: e.target.checked })} />
-            Hide {key === "hide_status" ? "status badge" : `${key.slice(5, 6).toUpperCase() + key.slice(6)} button`}
-          </label>
-        ))}
+        <div className="hides">
+          {(["start", "info", "logs", "folder", "code", "remove", "status"] as const).map((item) => {
+            const key = `hide_${item}` as const;
+            return (
+              <label className="check" key={key}>
+                <input type="checkbox" checked={hide[key]} onChange={(e) => setHide({ ...hide, [key]: e.target.checked })} />
+                Hide {item[0].toUpperCase() + item.slice(1)}
+              </label>
+            );
+          })}
+        </div>
         {npm && (
           <>
             <label className="check"><input type="checkbox" checked={useGit} onChange={(e) => setUseGit(e.target.checked)} />Use Git</label>

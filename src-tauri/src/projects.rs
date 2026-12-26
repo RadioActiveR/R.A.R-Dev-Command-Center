@@ -33,6 +33,12 @@ pub struct Project {
     pub hide_remove: bool,
     #[serde(default)]
     pub hide_status: bool,
+    #[serde(default)]
+    pub hide_info: bool,
+    #[serde(default)]
+    pub hide_folder: bool,
+    #[serde(default)]
+    pub hide_code: bool,
 }
 
 const STARTER: &str = r#"[
