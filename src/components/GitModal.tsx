@@ -70,7 +70,7 @@ export default function GitModal({ project: p, onRepo, onClose }: {
             <small>{info.changes.length} changed</small>
             <pre className="files">{info.changes.join("\n") || "No uncommitted changes."}</pre>
             <label>Version (last tag: {info.last_tag ?? "none"})
-              <input value={tag} placeholder={nextTag ? `Press Tab for ${nextTag}` : "v0.1.0"}
+              <input value={tag} placeholder={nextTag || "v0.1.0"}
                 onChange={(e) => fill(e.target.value)}
                 onKeyDown={(e) => {
                   if (e.key !== "Tab" || e.shiftKey || tag || !nextTag) return;

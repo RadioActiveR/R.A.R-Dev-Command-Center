@@ -1,4 +1,5 @@
 mod git;
+mod icons;
 mod metrics;
 mod process;
 mod projects;
@@ -41,6 +42,7 @@ pub fn run() {
             tools::quit,
             process::get_ports,
             git::git_info,
+            icons::project_icon,
             git::git_set_remote,
             git::git_push,
             projects::save_projects,

@@ -11,6 +11,7 @@ import ProjectList from "./components/ProjectList";
 import Sidebar from "./components/Sidebar";
 import { useProjects } from "./hooks/useProjects";
 import type { Page } from "./projects";
+import lockup from "./assets/rdcc-lockup.svg";
 import "./App.css";
 
 export default function App() {
@@ -36,11 +37,8 @@ export default function App() {
   return (
     <div className="app">
       <header className="brand">
-        <span className="logo" aria-hidden="true">☢&#xFE0E;</span>
-        <div>
-          <h1>Rad’s Dev Command Center • RDCC</h1>
-          <span className="tag">{version && `v${version} • `}Tauri</span>
-        </div>
+        <img className="lockup" src={lockup} alt="RDCC, Rad’s Dev Command Center" />
+        <span className="tag">{version && `v${version} • `}Tauri</span>
       </header>
       <Sidebar page={page} onSelect={setPage} onSettings={() => setMenu(true)}
         onShutdown={() => setClosing(true)} onFullscreen={() => invoke("toggle_fullscreen").catch(console.error)} />

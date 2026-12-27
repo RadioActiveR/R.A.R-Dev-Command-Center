@@ -27,6 +27,7 @@ export default function ProjectForm({ initial, category, running, autoDetect, on
     hide_start: !!initial?.hide_start, hide_logs: !!initial?.hide_logs, hide_remove: !!initial?.hide_remove, hide_status: !!initial?.hide_status,
     hide_info: !!initial?.hide_info, hide_folder: !!initial?.hide_folder, hide_code: !!initial?.hide_code,
   });
+  const [icon, setIcon] = useState(initial?.icon ?? "");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const cancelled = useRef(false);
@@ -124,7 +125,7 @@ export default function ProjectForm({ initial, category, running, autoDetect, on
     const list = ports.split(/[\s,]+/).filter(Boolean).map(Number);
     if (list.some((n) => !Number.isInteger(n) || n < 1 || n > 65535)) return setError("Ports are numbers from 1 to 65535.");
     onSave({
-      description, specs, ports: list, ...hide,
+      description, specs, ports: list, icon, ...hide,
       name: name.trim(), category: group, cwd: folder,
       ...launch(),
       git: kind !== "exe" && useGit,
@@ -170,6 +171,13 @@ export default function ProjectForm({ initial, category, running, autoDetect, on
             {PAGES.filter((p) => p !== "Overview" && p !== "System").map((p) => <option key={p}>{p}</option>)}
           </select>
         </label>
+        <div className="iconpick">
+          <span>Icon</span>
+          <button onClick={() => open({ filters: [{ name: "Images", extensions: ["png", "jpg", "jpeg", "ico", "svg"] }] })
+            .then((path) => path && setIcon(path)).catch((e) => setError(String(e)))}>Choose image</button>
+          {icon && <button onClick={() => setIcon("")}>Use automatic</button>}
+          <small>{icon || "Automatic"}</small>
+        </div>
         <label>Description<textarea value={description} onChange={(e) => setDescription(e.target.value)} /></label>
         <label>Specs<textarea value={specs} onChange={(e) => setSpecs(e.target.value)} /></label>
         <label>Ports (separate with commas)<input value={ports} onChange={(e) => setPorts(e.target.value)} /></label>

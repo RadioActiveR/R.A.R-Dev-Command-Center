@@ -39,6 +39,8 @@ pub struct Project {
     pub hide_folder: bool,
     #[serde(default)]
     pub hide_code: bool,
+    #[serde(default)]
+    pub icon: String,
 }
 
 const STARTER: &str = r#"[

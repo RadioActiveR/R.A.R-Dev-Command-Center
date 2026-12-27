@@ -92,7 +92,7 @@ main > .split { flex: 1 1 0; min-height: 240px; align-items: stretch; grid-templ
 .port { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 6px 0; border-top: 1px solid var(--line); }
 .port span { margin-right: auto; }
 h2 small { display: inline; margin-left: 8px; }
-.card header > span:first-child { margin-right: auto; }
+.card header .title { margin-right: auto; min-width: 0; overflow-wrap: anywhere; }
 .star { border: 0; background: none; padding: 0 4px; font-size: 18px; color: var(--muted); }
 .star[aria-pressed="true"] { color: var(--nuke); }
 .trash { margin: 0; width: 16px; height: 16px; }
@@ -166,3 +166,12 @@ button:not(:disabled):hover { border-color: var(--tech); box-shadow: 0 0 8px #4c
 .reveal[aria-pressed="true"] { color: var(--tech); }
 .panels dd { margin: 0; }
 .panels dt { font-size: 11px; }
+.lockup { height: 52px; width: auto; }
+.picon { width: 56px; height: 56px; flex-shrink: 0; object-fit: contain; border-radius: 8px; }
+.folder-default path { fill: var(--control); stroke: var(--tech); stroke-width: 2; }
+.folder-default rect { fill: var(--bg); stroke: var(--nuke); }
+.folder-default text { text-anchor: middle; font-family: var(--mono); font-weight: 700; }
+.folder-default .letters { fill: var(--text); font-size: 15px; }
+.folder-default .kind { fill: var(--nuke); font-size: 8px; }
+.iconpick { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.iconpick small { width: 100%; }

@@ -3,6 +3,7 @@ import type { ProjectsState } from "../hooks/useProjects";
 import { invoke } from "@tauri-apps/api/core";
 import { useFlip } from "../hooks/useFlip";
 import Icon, { Branch } from "./Icons";
+import ProjectIcon from "./ProjectIcon";
 import LogPanel from "./LogPanel";
 import PortsPanel from "./PortsPanel";
 import InfoModal from "./InfoModal";
@@ -88,7 +89,8 @@ export default function ProjectList({ state, category }: { state: ProjectsState;
                 onDragOver={(e) => hover(p, e.currentTarget)}
                 onDragEnd={(e) => finish(e.dataTransfer.dropEffect === "none")}>
                 <header>
-                  <span>{p.name}<small>{p.category}</small></span>
+                  <ProjectIcon project={p} />
+                  <span className="title">{p.name}<small>{p.category}</small></span>
                   <button className="star" aria-pressed={!!p.favorite} aria-label={`Favorite ${p.name}`} title="Favorite"
                     onClick={() => save(config.projects.map((x) => (x === p ? {
                       ...p, favorite: !p.favorite,
