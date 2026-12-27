@@ -176,5 +176,10 @@ button:not(:disabled):hover { border-color: var(--tech); box-shadow: 0 0 8px #4c
 .iconpick { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .iconpick small { width: 100%; }
 .brand.right > .tag { margin-left: auto; }
-.brand.style4 h1 { color: #7ce414; }
-.brand.style4 h1 span { color: #f4f8ff; }
+.brand h1 i { font-style: normal; }
+.brand.colored h1 { color: #7ce414; }
+.brand.colored h1 span { color: #f4f8ff; }
+.brand.colored h1 i { color: #d60a14; }
+.wordmark { display: flex; flex-direction: column; line-height: 1.15; text-transform: uppercase; font-weight: 800; }
+.wordmark strong { font-size: 28px; letter-spacing: 0.45em; color: #f4f8ff; }
+.wordmark span { font-size: 14px; color: #7ce414; }

@@ -35,9 +35,9 @@ export default function Sidebar({ page, onSelect, onSettings, onShutdown, onFull
           <Icon name={p} />{p}
         </button>
       ))}
-      <button className="bottom small" onClick={onShutdown}><Icon name="Shutdown" />Shutdown</button>
+      <button className="bottom" onClick={onSettings}><Icon name="Settings" />Settings</button>
       <button className="small" onClick={onFullscreen} title="F11"><Icon name="Fullscreen" />Fullscreen</button>
-      <button onClick={onSettings}><Icon name="Settings" />Settings</button>
+      <button className="small" onClick={onShutdown}><Icon name="Shutdown" />Shutdown</button>
     </nav>
   );
 }
