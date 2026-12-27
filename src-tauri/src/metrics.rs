@@ -79,31 +79,6 @@ pub async fn get_metrics(monitor: tauri::State<'_, Monitor>) -> Result<Metrics, 
     })
 }
 
-#[derive(Serialize)]
-pub struct Specs { os: String, host: String, cpu: String, cores: Option<usize>, threads: usize, ram: u64, gpu: Option<String>, driver: Option<String> }
-
-#[tauri::command]
-pub async fn get_specs() -> Specs {
-    let mut sys = System::new();
-    sys.refresh_cpu_specifics(CpuRefreshKind::nothing());
-    sys.refresh_memory();
-    let mut cmd = crate::process::hidden("nvidia-smi");
-    cmd.args(["--query-gpu=name,driver_version", "--format=csv,noheader"]);
-    let text = cmd.output().ok().filter(|o| o.status.success())
-        .map(|o| String::from_utf8_lossy(&o.stdout).to_string()).unwrap_or_default();
-    let mut gpu = text.lines().next().unwrap_or("").split(',').map(|s| s.trim().to_string()).filter(|s| !s.is_empty());
-    Specs {
-        os: System::long_os_version().unwrap_or_default(),
-        host: System::host_name().unwrap_or_default(),
-        cpu: sys.cpus().first().map(|c| c.brand().trim().to_string()).unwrap_or_default(),
-        cores: System::physical_core_count(),
-        threads: sys.cpus().len(),
-        ram: sys.total_memory(),
-        gpu: gpu.next(),
-        driver: gpu.next(),
-    }
-}
-
 #[derive(Default)]
 pub struct Tasks(Mutex<System>);
 

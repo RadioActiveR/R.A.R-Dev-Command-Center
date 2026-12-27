@@ -2,6 +2,7 @@ mod git;
 mod metrics;
 mod process;
 mod projects;
+mod specs;
 mod tools;
 
 use tauri::Manager;
@@ -29,7 +30,7 @@ pub fn run() {
         .manage(process::Processes::default())
         .invoke_handler(tauri::generate_handler![
             metrics::get_metrics,
-            metrics::get_specs,
+            specs::get_specs,
             metrics::get_tasks,
             projects::get_config,
             process::start_project,

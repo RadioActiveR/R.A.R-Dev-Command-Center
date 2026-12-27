@@ -43,6 +43,12 @@ export default function GitModal({ project: p, onRepo, onClose }: {
     setDone(true);
   });
 
+  // v0.1.10 becomes v0.1.11, keeping whatever surrounds the last number.
+  const nextTag = info?.last_tag?.match(/\d/)
+    ? info.last_tag.replace(/(\d+)(\D*)$/, (_, n: string, rest: string) => String(Number(n) + 1).padStart(n.length, "0") + rest)
+    : "";
+  const fill = (value: string) => { setTag(value); setTitle(`Release ${value}`); };
+
   return (
     <div className="modal" role="dialog" aria-label={`Git for ${p.name}`}
       onPointerDown={(e) => e.target === e.currentTarget && !busy && onClose()}>
@@ -64,7 +70,13 @@ export default function GitModal({ project: p, onRepo, onClose }: {
             <small>{info.changes.length} changed</small>
             <pre className="files">{info.changes.join("\n") || "No uncommitted changes."}</pre>
             <label>Version (last tag: {info.last_tag ?? "none"})
-              <input value={tag} placeholder="v0.1.0" onChange={(e) => { setTag(e.target.value); setTitle(`Release ${e.target.value}`); }} />
+              <input value={tag} placeholder={nextTag ? `Press Tab for ${nextTag}` : "v0.1.0"}
+                onChange={(e) => fill(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key !== "Tab" || e.shiftKey || tag || !nextTag) return;
+                  e.preventDefault();
+                  fill(nextTag);
+                }} />
             </label>
             <label>Title<input value={title} onChange={(e) => setTitle(e.target.value)} /></label>
             <label>Changes<textarea rows={6} value={changes} onChange={(e) => setChanges(e.target.value)} /></label>
