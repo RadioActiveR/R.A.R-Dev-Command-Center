@@ -1,9 +1,12 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import { plain } from "../logText";
 import type { Scan, Project, Status } from "../projects";
 
 export type LogLine = { id: number; time: string; name: string; line: string };
+// Raw output of one project. total counts everything ever received.
+export type Raw = { text: string; total: number };
 let nextId = 0;
 type Config = { path: string; projects: Project[]; error: string | null };
 
@@ -15,9 +18,19 @@ export function useProjects() {
   const [error, setError] = useState("");
   const [ports, setPorts] = useState<Scan>({ running: [], busy: [] });
 
-  const addLog = useCallback((name: string, line: string) => {
-    const entry = { id: nextId++, time: new Date().toLocaleTimeString("en-GB"), name, line };
-    setLogs((l) => [...l, entry].slice(-1000));
+  const raw = useRef<Record<string, Raw>>({});
+  const partial = useRef<Record<string, string>>({});
+  const [, setReceived] = useState(0);
+
+  const addLog = useCallback((name: string, chunk: string) => {
+    const old = raw.current[name] ?? { text: "", total: 0 };
+    raw.current[name] = { text: (old.text + chunk).slice(-200_000), total: old.total + chunk.length };
+    setReceived((n) => n + 1);
+    const lines = ((partial.current[name] ?? "") + chunk).split("\n");
+    partial.current[name] = lines.pop()!.slice(-4000);
+    const time = new Date().toLocaleTimeString("en-GB");
+    const added = lines.map(plain).filter(Boolean).map((line) => ({ id: nextId++, time, name, line }));
+    if (added.length) setLogs((l) => [...l, ...added].slice(-1000));
   }, []);
 
   const reload = useCallback(() => {
@@ -44,7 +57,7 @@ export function useProjects() {
     setFailed(({ [name]: _, ...rest }) => rest);
     invoke(command, { name }).catch((e) => {
       setFailed((f) => ({ ...f, [name]: String(e) }));
-      addLog(name, `[RDCC] ${e}`);
+      addLog(name, `[RDCC] ${e}\r\n`);
     });
   };
 
@@ -66,9 +79,13 @@ export function useProjects() {
     if (changed && !config.error) save(next).catch((e) => setError(String(e)));
   }, [ports]);
 
-  const clearLogs = () => setLogs([]);
+  const clearLogs = () => {
+    raw.current = {};
+    partial.current = {};
+    setLogs([]);
+  };
 
-  return { ports, failed, clearLogs, config, statuses, logs, error, reload, run, save };
+  return { raw: raw.current, ports, failed, clearLogs, config, statuses, logs, error, reload, run, save };
 }
 
 export type ProjectsState = ReturnType<typeof useProjects>;

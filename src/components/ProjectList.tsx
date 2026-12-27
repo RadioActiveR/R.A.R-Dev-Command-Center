@@ -3,7 +3,7 @@ import type { ProjectsState } from "../hooks/useProjects";
 import { invoke } from "@tauri-apps/api/core";
 import { useFlip } from "../hooks/useFlip";
 import Icon, { Branch } from "./Icons";
-import ProjectIcon from "./ProjectIcon";
+import ProjectIcon, { refreshIcons } from "./ProjectIcon";
 import LogPanel from "./LogPanel";
 import PortsPanel from "./PortsPanel";
 import InfoModal from "./InfoModal";
@@ -26,7 +26,7 @@ export default function ProjectList({ state, category }: { state: ProjectsState;
   const [info, setInfo] = useState("");
   const [gitFor, setGitFor] = useState("");
   const [saveError, setSaveError] = useState("");
-  const { config, statuses, logs, failed, clearLogs, ports, error, reload, run, save } = state;
+  const { config, statuses, logs, failed, clearLogs, raw, ports, error, reload, run, save } = state;
   // Without a category this is the Overview: favorites, plus anything running.
   const items = config.projects.filter((p) =>
     category ? p.category === category : p.favorite || statuses.some((s) => s.name === p.name));
@@ -159,11 +159,11 @@ export default function ProjectList({ state, category }: { state: ProjectsState;
         <div className="actions">
           <button onClick={() => shown.filter((p) => !status(p.name) && !p.hide_start).forEach((p) => run("start_project", p.name))}>▶ Start all</button>
           <button onClick={() => items.filter((p) => status(p.name)).forEach((p) => run("stop_project", p.name))}>■ Stop all</button>
-          <button title={config.path} onClick={reload}>Reload</button>
+          <button title={config.path} onClick={() => { reload(); refreshIcons(); }}>Reload</button>
         </div>
       </section>
       <div className="side">
-        <LogPanel names={config.projects.map((p) => p.name)} logs={logs} tab={tab} onTab={setTab} onClear={clearLogs} />
+        <LogPanel names={config.projects.map((p) => p.name)} logs={logs} raw={raw} tab={tab} onTab={setTab} onClear={clearLogs} />
         <PortsPanel projects={config.projects} statuses={statuses} scan={ports} />
       </div>
       {form && (

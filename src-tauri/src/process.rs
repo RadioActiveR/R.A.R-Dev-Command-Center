@@ -2,7 +2,7 @@ use crate::projects;
 use serde::Serialize;
 use std::{
     collections::HashMap,
-    io::{BufRead, BufReader, Read},
+    io::Read,
     process::{Child, Command, Stdio},
     sync::Mutex,
     thread,
@@ -22,8 +22,12 @@ struct Line { name: String, line: String }
 #[derive(Serialize)]
 pub struct Status { name: String, seconds: u64, stopping: bool }
 
+fn emit(app: &AppHandle, name: &str, text: String) {
+    let _ = app.emit("log", Line { name: name.into(), line: text });
+}
+
 fn log(app: &AppHandle, name: &str, line: String) {
-    let _ = app.emit("log", Line { name: name.into(), line });
+    emit(app, name, format!("{line}\r\n"));
 }
 
 pub(crate) fn hidden(program: &str) -> Command {
@@ -37,14 +41,21 @@ pub(crate) fn hidden(program: &str) -> Command {
     cmd
 }
 
-fn pipe(app: AppHandle, name: String, source: impl Read + Send + 'static) {
+// Output is passed on as it arrives, so lines that redraw themselves keep working.
+fn pipe(app: AppHandle, name: String, mut source: impl Read + Send + 'static) {
     thread::spawn(move || {
-        let mut reader = BufReader::new(source);
-        let mut bytes = Vec::new();
-        // Read bytes, not strings, so non-UTF-8 output doesn't end the log.
-        while matches!(reader.read_until(b'\n', &mut bytes), Ok(n) if n > 0) {
-            log(&app, &name, String::from_utf8_lossy(&bytes).trim_end().to_string());
-            bytes.clear();
+        let mut buffer = [0; 4096];
+        let mut pending = Vec::new();
+        while let Ok(n @ 1..) = source.read(&mut buffer) {
+            pending.extend_from_slice(&buffer[..n]);
+            // Hold back a character that is only half received.
+            let end = match std::str::from_utf8(&pending) {
+                Err(e) if e.error_len().is_none() => e.valid_up_to(),
+                _ => pending.len(),
+            };
+            let rest = pending.split_off(end);
+            emit(&app, &name, String::from_utf8_lossy(&pending).into_owned());
+            pending = rest;
         }
     });
 }
@@ -75,6 +86,9 @@ pub fn start_project(app: AppHandle, state: State<Processes>, name: String) -> R
         cmd.env("PYTHONUNBUFFERED", "1").env("PYTHONIOENCODING", "utf-8");
     }
     cmd.args(&p.args).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
+    // Output goes to a pipe, so ask common tools to keep their colors and progress bars.
+    cmd.env("FORCE_COLOR", "1").env("CARGO_TERM_COLOR", "always")
+        .env("CARGO_TERM_PROGRESS_WHEN", "always").env("CARGO_TERM_PROGRESS_WIDTH", "60");
     if !p.cwd.is_empty() {
         cmd.current_dir(&p.cwd);
     }

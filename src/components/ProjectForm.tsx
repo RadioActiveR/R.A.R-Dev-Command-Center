@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
+import { refreshIcons } from "./ProjectIcon";
 import { PAGES, type Project, type Scan, type Status } from "../projects";
 
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
@@ -175,6 +176,7 @@ export default function ProjectForm({ initial, category, running, autoDetect, on
           <span>Icon</span>
           <button onClick={() => open({ filters: [{ name: "Images", extensions: ["png", "jpg", "jpeg", "ico", "svg"] }] })
             .then((path) => path && setIcon(path)).catch((e) => setError(String(e)))}>Choose image</button>
+          {initial && <button onClick={() => refreshIcons(initial)}>Refresh icon</button>}
           {icon && <button onClick={() => setIcon("")}>Use automatic</button>}
           <small>{icon || "Automatic"}</small>
         </div>

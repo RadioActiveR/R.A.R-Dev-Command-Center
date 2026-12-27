@@ -4,19 +4,35 @@ import type { Project } from "../projects";
 
 const cache = new Map<string, Promise<string | null>>();
 
+const keyOf = (p: Project) => [p.icon ?? "", p.command, p.cwd].join("|");
+
+// Forget remembered icons (one project's, or all) and read them again.
+export function refreshIcons(project?: Project) {
+  if (project) cache.delete(keyOf(project));
+  else cache.clear();
+  window.dispatchEvent(new Event("icons"));
+}
+
 export default function ProjectIcon({ project: p }: { project: Project }) {
   const [src, setSrc] = useState<string | null>(null);
   const { icon = "", command, cwd, category } = p;
 
+  const [round, setRound] = useState(0);
+  useEffect(() => {
+    const again = () => setRound((n) => n + 1);
+    window.addEventListener("icons", again);
+    return () => window.removeEventListener("icons", again);
+  }, []);
+
   useEffect(() => {
     let current = true;
-    const key = [icon, command, cwd].join("|");
+    const key = keyOf(p);
     if (!cache.has(key)) {
       cache.set(key, invoke<string | null>("project_icon", { icon, command, cwd }).catch(() => null));
     }
     cache.get(key)!.then((found) => current && setSrc(found));
     return () => { current = false; };
-  }, [icon, command, cwd]);
+  }, [icon, command, cwd, round]);
 
   if (src) return <img className="picon" src={src} alt="" draggable={false} onError={() => setSrc(null)} />;
   return (
