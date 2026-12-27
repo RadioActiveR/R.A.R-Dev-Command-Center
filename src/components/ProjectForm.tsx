@@ -122,7 +122,8 @@ export default function ProjectForm({ initial, category, running, autoDetect, on
   }
 
   return (
-    <div className="modal" role="dialog" aria-label="Project">
+    <div className="modal" role="dialog" aria-label="Project"
+      onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className="box">
         <h2>{initial ? "Edit project" : "Add project"}</h2>
         <fieldset disabled={running}>
@@ -150,7 +151,7 @@ export default function ProjectForm({ initial, category, running, autoDetect, on
         </fieldset>
         <label>Category
           <select value={group} onChange={(e) => setGroup(e.target.value)}>
-            {PAGES.filter((p) => p !== "Overview").map((p) => <option key={p}>{p}</option>)}
+            {PAGES.filter((p) => p !== "Overview" && p !== "System").map((p) => <option key={p}>{p}</option>)}
           </select>
         </label>
         <label>Description<textarea value={description} onChange={(e) => setDescription(e.target.value)} /></label>

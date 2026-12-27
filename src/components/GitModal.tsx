@@ -44,7 +44,8 @@ export default function GitModal({ project: p, onRepo, onClose }: {
   });
 
   return (
-    <div className="modal" role="dialog" aria-label={`Git for ${p.name}`}>
+    <div className="modal" role="dialog" aria-label={`Git for ${p.name}`}
+      onPointerDown={(e) => e.target === e.currentTarget && !busy && onClose()}>
       <div className="box">
         <h2>Git: {p.name}</h2>
         {!info && !error && <p>Checking the repository…</p>}

@@ -123,3 +123,35 @@ nav button.small { font-size: 12px; padding: 5px 16px; }
 .badge .disc { fill: #fff; stroke: none; }
 .badge path, .badge circle:not(.disc) { stroke: var(--control); stroke-width: 1.9; }
 .hides { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; }
+.page { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.page > * { flex-shrink: 0; }
+.page > .split { flex: 1 1 0; min-height: 240px; align-items: stretch; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); grid-template-rows: minmax(0, 1fr); }
+.cards { position: relative; }
+.card.dragging { opacity: 0.4; border-style: dashed; }
+.round i { font: italic 16px Georgia, serif; }
+.table { flex: 1; min-height: 0; overflow: auto; }
+table { width: 100%; border-collapse: collapse; font: 12px var(--mono); }
+th, td { padding: 5px 8px; text-align: right; border-top: 1px solid var(--line); }
+th:first-child, td:first-child { text-align: left; }
+th { position: sticky; top: 0; background: var(--panel); color: var(--muted); }
+tbody tr:hover { background: var(--control); }
+.specs { overflow: auto; }
+.specs dl { display: flex; flex-direction: column; gap: 10px; }
+nav { position: relative; }
+.pill { position: absolute; top: 0; left: 12px; right: 12px; border-radius: 999px; background: var(--control); border: 1px solid var(--tech); pointer-events: none; }
+nav button { position: relative; }
+nav button[aria-current] { background: none; border-color: transparent; }
+button:not(:disabled):hover { border-color: var(--tech); box-shadow: 0 0 8px #4c9aff40; }
+@media (prefers-reduced-motion: no-preference) {
+  button { transition: transform 0.12s, border-color 0.15s, box-shadow 0.15s, background-color 0.15s; }
+  button:not(:disabled):hover { transform: translateY(-1px); }
+  button:not(:disabled):active { transform: scale(0.96); }
+  .pill { transition: transform 0.28s cubic-bezier(0.3, 1.2, 0.5, 1); }
+  .card { transition: border-color 0.2s, background-color 0.2s, opacity 0.15s; }
+  .page { animation: enter 0.2s ease-out; }
+  .modal { animation: fade 0.15s ease-out; }
+  .modal > div { animation: enter 0.2s ease-out; }
+}
+.card:hover { border-color: var(--tech); }
+@keyframes enter { from { opacity: 0; transform: translateY(6px); } }
+@keyframes fade { from { opacity: 0; } }

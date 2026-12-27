@@ -1,7 +1,8 @@
 import { useState } from "react";
 import type { ProjectsState } from "../hooks/useProjects";
 import { invoke } from "@tauri-apps/api/core";
-import Icon, { BranchBadge } from "./Icons";
+import { useFlip } from "../hooks/useFlip";
+import Icon, { Branch } from "./Icons";
 import LogPanel from "./LogPanel";
 import PortsPanel from "./PortsPanel";
 import InfoModal from "./InfoModal";
@@ -17,6 +18,8 @@ export default function ProjectList({ state, category }: { state: ProjectsState;
   const [search, setSearch] = useState("");
   const [form, setForm] = useState<{ old?: Project; detect?: boolean } | null>(null);
   const [dragged, setDragged] = useState("");
+  const [order, setOrder] = useState<string[] | null>(null);
+  const cards = useFlip<HTMLDivElement>();
   const [doomed, setDoomed] = useState("");
   const [info, setInfo] = useState("");
   const [gitFor, setGitFor] = useState("");
@@ -32,18 +35,32 @@ export default function ProjectList({ state, category }: { state: ProjectsState;
     // Category pages keep the file order. Overview has its own order for favorites.
     .sort((a, b) => category ? 0
       : Number(!!b.favorite) - Number(!!a.favorite) || (a.fav_order ?? 0) - (b.fav_order ?? 0));
+  if (order) shown.sort((a, b) => order.indexOf(a.name) - order.indexOf(b.name));
   const canDrag = (p: Project) => !search && (!!category || !!p.favorite);
 
-  function drop(target: Project) {
-    if (!dragged || dragged === target.name || !canDrag(target)) return;
-    const list = [...(category ? config.projects : shown.filter((p) => p.favorite))];
-    const from = list.findIndex((p) => p.name === dragged);
-    const to = list.findIndex((p) => p.name === target.name);
+  // Move the dragged card to the target's place so the others slide aside.
+  function hover(target: Project, el: HTMLElement) {
+    if (!dragged || dragged === target.name || !canDrag(target) || el.getAnimations().some((x) => x.id === "flip")) return;
+    const names = shown.map((p) => p.name);
+    const from = names.indexOf(dragged);
+    const to = names.indexOf(target.name);
     if (from < 0 || to < 0) return;
-    list.splice(to, 0, ...list.splice(from, 1));
-    const next = category ? list : config.projects.map((p) =>
-      p.favorite ? { ...p, fav_order: list.findIndex((x) => x.name === p.name) } : p);
-    save(next).catch((e) => setSaveError(String(e)));
+    names.splice(to, 0, ...names.splice(from, 1));
+    setOrder(names);
+  }
+
+  async function finish(cancelled: boolean) {
+    setDragged("");
+    if (order && !cancelled) {
+      const rank = (p: Project) => order.indexOf(p.name);
+      // On a category page, only that category's slots in the file are refilled.
+      const queue = config.projects.filter((p) => rank(p) >= 0).sort((a, b) => rank(a) - rank(b));
+      const next = category
+        ? config.projects.map((p) => (rank(p) >= 0 ? queue.shift()! : p))
+        : config.projects.map((p) => (p.favorite ? { ...p, fav_order: rank(p) } : p));
+      await save(next).catch((e) => setSaveError(String(e)));
+    }
+    setOrder(null);
   }
 
   return (
@@ -58,17 +75,17 @@ export default function ProjectList({ state, category }: { state: ProjectsState;
         {config.error && <p className="error" role="alert">projects.json: {config.error}</p>}
         {saveError && <p className="error" role="alert">{saveError}</p>}
         {error && <p className="error" role="alert">{error}</p>}
-        <div className="cards">
+        <div className="cards" ref={cards} onDragOver={(e) => dragged && e.preventDefault()} onDrop={(e) => e.preventDefault()}>
           {shown.map((p) => {
             const s = status(p.name);
             const bad = !s && failed[p.name];
             return (
-              <article className={s ? "card on" : bad ? "card bad" : "card"} key={p.name}
+              <article className={`card${s ? " on" : bad ? " bad" : ""}${dragged === p.name ? " dragging" : ""}`} key={p.name}
                 draggable={canDrag(p)}
                 onDragStart={(e) => { e.dataTransfer.setData("text/plain", p.name); setDragged(p.name); }}
-                onDragOver={(e) => canDrag(p) && e.preventDefault()}
-                onDrop={(e) => { e.preventDefault(); drop(p); }}
-                onDragEnd={() => setDragged("")}>
+                data-flip={p.name}
+                onDragOver={(e) => hover(p, e.currentTarget)}
+                onDragEnd={(e) => finish(e.dataTransfer.dropEffect === "none")}>
                 <header>
                   <span>{p.name}<small>{p.category}</small></span>
                   <button className="star" aria-pressed={!!p.favorite} aria-label={`Favorite ${p.name}`} title="Favorite"
@@ -91,7 +108,7 @@ export default function ProjectList({ state, category }: { state: ProjectsState;
                   )}
                   {!p.hide_info && (
                     <button className="round" aria-label={`Info about ${p.name}`} title="Info" onClick={() => setInfo(p.name)}>
-                      <Icon name="info" />
+                      <i>i</i>
                     </button>
                   )}
                   {!p.hide_logs && (
@@ -113,7 +130,7 @@ export default function ProjectList({ state, category }: { state: ProjectsState;
                   )}
                   {p.git && p.command === "npm.cmd" && (
                     <button className="round" aria-label={`Git for ${p.name}`} title="Git" onClick={() => setGitFor(p.name)}>
-                      <BranchBadge />
+                      <Branch />
                     </button>
                   )}
                   <button className="round" aria-label={`Edit ${p.name}`} title="Edit and options"

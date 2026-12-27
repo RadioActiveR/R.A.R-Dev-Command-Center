@@ -23,7 +23,8 @@ export default function ShutdownModal({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <div className="modal" role="dialog" aria-label="Shut down RDCC">
+    <div className="modal" role="dialog" aria-label="Shut down RDCC"
+      onPointerDown={(e) => e.target === e.currentTarget && !busy && onClose()}>
       <div className="box">
         <h2>Shut down RDCC?</h2>
         <p>Running projects are stopped first. Your laptop stays on.</p>

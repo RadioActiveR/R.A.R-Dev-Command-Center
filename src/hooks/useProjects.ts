@@ -22,11 +22,11 @@ export function useProjects() {
 
   const reload = useCallback(() => {
     setError("");
-    invoke<Config>("get_config").then(setConfig).catch((e) => setError(String(e)));
+    return invoke<Config>("get_config").then(setConfig).catch((e) => setError(String(e)));
   }, []);
 
   useEffect(() => {
-    reload();
+    void reload();
     const unlisten = listen<{ name: string; line: string }>("log", ({ payload: p }) =>
       addLog(p.name, p.line),
     );
@@ -50,7 +50,7 @@ export function useProjects() {
 
   const save = async (projects: Project[]) => {
     await invoke("save_projects", { projects });
-    reload();
+    await reload();
   };
 
   // Remember ports for projects that have none saved, once they have had time to start.

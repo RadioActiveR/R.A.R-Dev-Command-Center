@@ -1,5 +1,4 @@
 const PATHS = {
-  info: "M12 3a9 9 0 100 18 9 9 0 000-18M12 11v6M12 7.5v.5",
   logs: "M3 4h18v16H3zM7 9l3 3-3 3M13 15h4",
   folder: "M3 6h6l2 2h10v11H3z",
   code: "M8 7l-5 5 5 5M16 7l5 5-5 5M14 5l-4 14",
@@ -13,13 +12,11 @@ export default function Icon({ name }: { name: keyof typeof PATHS }) {
   );
 }
 
-// A solid white badge with a Git branch cut out of it
-export function BranchBadge() {
+export function Branch() {
   return (
-    <svg className="glyph badge" viewBox="0 0 24 24" aria-hidden="true">
-      <circle className="disc" cx="12" cy="12" r="11" />
-      <path d="M9 7v10M15 9c0 4-6 3-6 6" />
-      <circle cx="9" cy="7" r="1.4" /><circle cx="9" cy="17" r="1.4" /><circle cx="15" cy="9" r="1.4" />
+    <svg className="glyph" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M7 8v8M17 10c0 5-10 3-10 6" />
+      <circle cx="7" cy="6" r="2" /><circle cx="7" cy="18" r="2" /><circle cx="17" cy="8" r="2" />
     </svg>
   );
 }

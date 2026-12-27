@@ -25,9 +25,12 @@ pub fn run() {
             Ok(())
         })
         .manage(metrics::Monitor::new())
+        .manage(metrics::Tasks::default())
         .manage(process::Processes::default())
         .invoke_handler(tauri::generate_handler![
             metrics::get_metrics,
+            metrics::get_specs,
+            metrics::get_tasks,
             projects::get_config,
             process::start_project,
             process::stop_project,

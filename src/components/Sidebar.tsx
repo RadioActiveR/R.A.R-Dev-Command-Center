@@ -1,7 +1,9 @@
+import { useLayoutEffect, useRef } from "react";
 import { PAGES, type Page } from "../projects";
 
 const ICONS: Record<Page | "Settings" | "Shutdown" | "Fullscreen", string> = {
   Overview: "M3 11l9-8 9 8M5 10v10h14V10",
+  System: "M3 12h4l3-8 4 16 3-8h4",
   Projects: "M3 6h6l2 2h10v11H3z",
   "Web apps": "M12 3a9 9 0 100 18 9 9 0 000-18M3 12h18M12 3c7 4 7 14 0 18-7-4-7-14 0-18",
   Games: "M7 8h10a4 4 0 010 9l-3-2h-4l-3 2a4 4 0 010-9M8 10v4M6 12h4",
@@ -17,8 +19,17 @@ const Icon = ({ name }: { name: keyof typeof ICONS }) => (
 export default function Sidebar({ page, onSelect, onSettings, onShutdown, onFullscreen }: {
   page: Page; onSelect: (p: Page) => void; onSettings: () => void; onShutdown: () => void; onFullscreen: () => void;
 }) {
+  const nav = useRef<HTMLElement>(null);
+  const pill = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const current = nav.current?.querySelector<HTMLElement>("[aria-current]");
+    if (!current || !pill.current) return;
+    pill.current.style.height = `${current.offsetHeight}px`;
+    pill.current.style.transform = `translateY(${current.offsetTop}px)`;
+  }, [page]);
   return (
-    <nav>
+    <nav ref={nav}>
+      <span className="pill" ref={pill} aria-hidden="true" />
       {PAGES.map((p) => (
         <button key={p} aria-current={p === page ? "page" : undefined} onClick={() => onSelect(p)}>
           <Icon name={p} />{p}

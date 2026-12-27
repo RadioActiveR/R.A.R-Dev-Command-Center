@@ -4,6 +4,8 @@ import { getVersion } from "@tauri-apps/api/app";
 import ShutdownModal from "./components/ShutdownModal";
 import SettingsMenu from "./components/SettingsMenu";
 import { useSettings } from "./hooks/useSettings";
+import SystemPage from "./components/SystemPage";
+import { useMetrics } from "./hooks/useMetrics";
 import Overview from "./components/Overview";
 import ProjectList from "./components/ProjectList";
 import Sidebar from "./components/Sidebar";
@@ -15,6 +17,7 @@ export default function App() {
   const [page, setPage] = useState<Page>("Overview");
   const projects = useProjects();
   const [settings, setSettings] = useSettings();
+  const metrics = useMetrics(settings.refresh);
   const [menu, setMenu] = useState(false);
   const [closing, setClosing] = useState(false);
   const [version, setVersion] = useState("");
@@ -43,9 +46,12 @@ export default function App() {
         onShutdown={() => setClosing(true)} onFullscreen={() => invoke("toggle_fullscreen").catch(console.error)} />
       {closing && <ShutdownModal onClose={() => setClosing(false)} />}
       <main>
-        {page === "Overview"
-          ? <Overview projects={projects} refresh={settings.refresh} />
+        <div className="page" key={page}>
+        {page === "System" ? <SystemPage metrics={metrics} />
+          : page === "Overview"
+          ? <Overview projects={projects} metrics={metrics} />
           : <ProjectList key={page} state={projects} category={page} />}
+        </div>
       </main>
       {menu && <SettingsMenu settings={settings} onChange={setSettings} onClose={() => setMenu(false)} />}
     </div>

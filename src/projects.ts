@@ -1,4 +1,4 @@
-export const PAGES = ["Overview", "Projects", "Web apps", "Games", "Tools"] as const;
+export const PAGES = ["Overview", "System", "Projects", "Web apps", "Games", "Tools"] as const;
 export type Page = (typeof PAGES)[number];
 export type Project = { name: string; category: string; cwd: string; command: string; args: string[]; favorite?: boolean;
   git?: boolean; repo?: string; description?: string; specs?: string; ports?: number[];
