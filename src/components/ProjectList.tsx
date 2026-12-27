@@ -10,6 +10,7 @@ import GitModal from "./GitModal";
 import ProjectForm from "./ProjectForm";
 import type { Project } from "../projects";
 
+const isCode = (p: Project) => p.command === "npm.cmd" || p.command === "python";
 const uptime = (s: number) =>
   s < 60 ? `${s} s` : s < 3600 ? `${Math.floor(s / 60)} min` : `${Math.floor(s / 3600)} h ${Math.floor((s % 3600) / 60)} min`;
 
@@ -98,7 +99,7 @@ export default function ProjectList({ state, category }: { state: ProjectsState;
                     {s ? (s.stopping ? "Stopping" : `● Running ${uptime(s.seconds)}`) : bad ? "⚠ Failed" : "○ Stopped"}
                   </span>}
                 </header>
-                <small>{bad || `${p.command.split(/[\\/]/).pop()} ${p.args.join(" ")}`}</small>
+                <small>{bad || [p.command, ...p.args].map((part) => part.split(/[\\/]/).pop()).join(" ")}</small>
                 <footer>
                   {(s || !p.hide_start) && (
                     <button className="primary" disabled={s?.stopping}
@@ -122,13 +123,13 @@ export default function ProjectList({ state, category }: { state: ProjectsState;
                       <Icon name="folder" />
                     </button>
                   )}
-                  {p.cwd && p.command === "npm.cmd" && !p.hide_code && (
+                  {p.cwd && isCode(p) && !p.hide_code && (
                     <button className="round" aria-label={`Open ${p.name} in VS Code`} title="Open in VS Code"
                       onClick={() => invoke("open_code", { path: p.cwd }).catch((e) => setSaveError(String(e)))}>
                       <Icon name="code" />
                     </button>
                   )}
-                  {p.git && p.command === "npm.cmd" && (
+                  {p.git && isCode(p) && (
                     <button className="round" aria-label={`Git for ${p.name}`} title="Git" onClick={() => setGitFor(p.name)}>
                       <Branch />
                     </button>

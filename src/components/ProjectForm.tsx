@@ -8,14 +8,16 @@ const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 export default function ProjectForm({ initial, category, running, autoDetect, onSave, onClose }: {
   initial?: Project; category?: string; running: boolean; autoDetect: boolean; onSave: (p: Project, detect: boolean) => Promise<void>; onClose: () => void;
 }) {
-  const wasNpm = !initial || (initial.command === "npm.cmd" && initial.args[0] === "run");
+  const was = !initial || (initial.command === "npm.cmd" && initial.args[0] === "run") ? "npm"
+    : initial.command === "python" ? "python" : "exe";
   const [name, setName] = useState(initial?.name ?? "");
   const [group, setGroup] = useState(initial?.category ?? category ?? "Projects");
-  const [npm, setNpm] = useState(wasNpm);
+  const [kind, setKind] = useState<"npm" | "python" | "exe">(was);
+  const npm = kind === "npm";
   const [folder, setFolder] = useState(initial?.cwd ?? "");
-  const [script, setScript] = useState(wasNpm ? initial?.args[1] ?? "" : "");
-  const [program, setProgram] = useState(wasNpm ? "" : initial!.command);
-  const [extra, setExtra] = useState((initial?.args.slice(wasNpm ? 2 : 0) ?? []).join(" "));
+  const [script, setScript] = useState(was === "npm" ? initial?.args[1] ?? "" : was === "python" ? initial!.args[0] ?? "" : "");
+  const [program, setProgram] = useState(was === "exe" ? initial!.command : "");
+  const [extra, setExtra] = useState((initial?.args.slice(was === "npm" ? 2 : was === "python" ? 1 : 0) ?? []).join(" "));
   const [useGit, setUseGit] = useState(initial?.git ?? false);
   const [detect, setDetect] = useState(!initial);
   const [description, setDescription] = useState(initial?.description ?? "");
@@ -39,17 +41,28 @@ export default function ProjectForm({ initial, category, running, autoDetect, on
   }, [npm, folder]);
 
   async function pick() {
-    const path = await open(npm ? { directory: true } : { filters: [{ name: "Programs", extensions: ["exe"] }] });
+    const path = await open(npm ? { directory: true } : {
+      filters: [kind === "python" ? { name: "Python scripts", extensions: ["py", "pyw"] } : { name: "Programs", extensions: ["exe"] }],
+    });
     if (!path) return;
+    const file = path.split(/[\\/]/).pop() ?? "";
     if (npm) {
       setFolder(path);
       setScript("");
-      if (!name) setName(path.split(/[\\/]/).pop() ?? "");
     } else {
-      setProgram(path);
+      if (kind === "python") setScript(path);
+      else setProgram(path);
       setFolder(path.replace(/[\\/][^\\/]*$/, ""));
-      if (!name) setName((path.split(/[\\/]/).pop() ?? "").replace(/\.exe$/i, ""));
     }
+    if (!name) setName(file.replace(/\.(exe|pyw?)$/i, ""));
+  }
+
+  // What will be run, as stored in projects.json
+  function launch() {
+    const rest = extra.split(" ").filter(Boolean);
+    if (npm) return { command: "npm.cmd", args: ["run", script, ...rest] };
+    if (kind === "python") return { command: "python", args: [script, ...rest] };
+    return { command: program, args: rest };
   }
 
   // Starts the saved project, waits for its ports, then stops it again.
@@ -98,27 +111,25 @@ export default function ProjectForm({ initial, category, running, autoDetect, on
   }, []);
 
   function detectNow() {
-    const rest = extra.split(" ").filter(Boolean);
-    const args = npm ? ["run", script, ...rest] : rest;
+    const { command, args } = launch();
     const changed = name.trim() !== initial!.name || folder !== initial!.cwd
-      || (npm ? "npm.cmd" : program) !== initial!.command || args.join(" ") !== initial!.args.join(" ");
+      || command !== initial!.command || args.join(" ") !== initial!.args.join(" ");
     if (changed) return setMessage("Save your run settings first, then detect.");
     find();
   }
 
   function submit() {
     if (npm && (!folder || !script)) return setError("Pick a folder and a script.");
-    const rest = extra.split(" ").filter(Boolean);
+    if (kind === "python" && !script) return setError("Pick a Python file.");
     const list = ports.split(/[\s,]+/).filter(Boolean).map(Number);
     if (list.some((n) => !Number.isInteger(n) || n < 1 || n > 65535)) return setError("Ports are numbers from 1 to 65535.");
     onSave({
       description, specs, ports: list, ...hide,
       name: name.trim(), category: group, cwd: folder,
-      command: npm ? "npm.cmd" : program,
-      args: npm ? ["run", script, ...rest] : rest,
-      git: npm && useGit,
+      ...launch(),
+      git: kind !== "exe" && useGit,
       repo: folder === initial?.cwd ? initial?.repo : "",
-    }, npm && detect).catch((e) => setError(String(e)));
+    }, kind !== "exe" && detect).catch((e) => setError(String(e)));
   }
 
   return (
@@ -129,13 +140,18 @@ export default function ProjectForm({ initial, category, running, autoDetect, on
         <fieldset disabled={running}>
         {running && <small>Stop the project to change how it runs.</small>}
         <label>Type
-          <select value={npm ? "npm" : "exe"} onChange={(e) => { setNpm(e.target.value === "npm"); setFolder(""); setExtra(""); }}>
+          <select value={kind} onChange={(e) => {
+            const next = e.target.value as typeof kind;
+            setKind(next); setFolder(""); setScript(""); setProgram(""); setExtra("");
+            setDetect(!initial && next === "npm");
+          }}>
             <option value="npm">npm script</option>
+            <option value="python">Python script (.py, .pyw)</option>
             <option value="exe">Program (.exe)</option>
           </select>
         </label>
-        <button onClick={() => pick().catch((e) => setError(String(e)))}>{npm ? "Choose folder" : "Choose program"}</button>
-        <small>{(npm ? folder : program) || "Nothing chosen"}</small>
+        <button onClick={() => pick().catch((e) => setError(String(e)))}>{npm ? "Choose folder" : kind === "python" ? "Choose Python file" : "Choose program"}</button>
+        <small>{(npm ? folder : kind === "python" ? script : program) || "Nothing chosen"}</small>
         {npm && (
           <label>Script
             <select value={script} onChange={(e) => setScript(e.target.value)}>
@@ -170,7 +186,7 @@ export default function ProjectForm({ initial, category, running, autoDetect, on
             );
           })}
         </div>
-        {npm && (
+        {kind !== "exe" && (
           <>
             <label className="check"><input type="checkbox" checked={useGit} onChange={(e) => setUseGit(e.target.checked)} />Use Git</label>
             {!initial && (

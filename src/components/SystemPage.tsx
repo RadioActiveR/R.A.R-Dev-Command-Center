@@ -93,7 +93,7 @@ export default function SystemPage({ metrics }: { metrics: MetricsState }) {
                       <dd>
                         {!value ? "n/a" : secret && !open ? "••••••••••••" : value}
                         {secret && value && (
-                          <button className="eye" aria-pressed={open} aria-label={`${open ? "Hide" : "Show"} ${label}`}
+                          <button className="reveal" aria-pressed={open} aria-label={`${open ? "Hide" : "Show"} ${label}`}
                             onClick={() => setShown(open ? shown.filter((x) => x !== label) : [...shown, label])}>
                             <Icon name="eye" />
                           </button>

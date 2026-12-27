@@ -49,6 +49,14 @@ fn pipe(app: AppHandle, name: String, source: impl Read + Send + 'static) {
     });
 }
 
+// A virtual environment beside the script (or one folder up) wins over the system Python.
+fn find_python(cwd: &str) -> String {
+    std::path::Path::new(cwd).ancestors().take(2)
+        .flat_map(|dir| [".venv", "venv"].map(|name| dir.join(name).join("Scripts").join("python.exe")))
+        .find(|path| path.is_file())
+        .map_or("python".into(), |path| path.display().to_string())
+}
+
 #[tauri::command]
 pub fn start_project(app: AppHandle, state: State<Processes>, name: String) -> Result<(), String> {
     let p = projects::load(&app)?.into_iter().find(|p| p.name == name)
@@ -59,7 +67,13 @@ pub fn start_project(app: AppHandle, state: State<Processes>, name: String) -> R
             return Err(format!("{name} is already running"));
         }
     }
-    let mut cmd = hidden(&p.command);
+    let python = p.command == "python";
+    let program = if python { find_python(&p.cwd) } else { p.command.clone() };
+    let mut cmd = hidden(&program);
+    if python {
+        // Show prints as they happen instead of when the script ends.
+        cmd.env("PYTHONUNBUFFERED", "1").env("PYTHONIOENCODING", "utf-8");
+    }
     cmd.args(&p.args).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
     if !p.cwd.is_empty() {
         cmd.current_dir(&p.cwd);
