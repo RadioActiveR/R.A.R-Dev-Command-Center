@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { getVersion } from "@tauri-apps/api/app";
 import ShutdownModal from "./components/ShutdownModal";
+import Header from "./components/Header";
 import SettingsMenu from "./components/SettingsMenu";
 import { useSettings } from "./hooks/useSettings";
 import SystemPage from "./components/SystemPage";
@@ -11,7 +12,6 @@ import ProjectList from "./components/ProjectList";
 import Sidebar from "./components/Sidebar";
 import { useProjects } from "./hooks/useProjects";
 import type { Page } from "./projects";
-import lockup from "./assets/rdcc-lockup.svg";
 import "./App.css";
 
 export default function App() {
@@ -36,10 +36,7 @@ export default function App() {
   }, []);
   return (
     <div className="app">
-      <header className="brand">
-        <img className="lockup" src={lockup} alt="RDCC, Rad’s Dev Command Center" />
-        <span className="tag">{version && `v${version} • `}Tauri</span>
-      </header>
+      <Header style={settings.header} version={version} />
       <Sidebar page={page} onSelect={setPage} onSettings={() => setMenu(true)}
         onShutdown={() => setClosing(true)} onFullscreen={() => invoke("toggle_fullscreen").catch(console.error)} />
       {closing && <ShutdownModal onClose={() => setClosing(false)} />}

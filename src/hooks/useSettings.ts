@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-export const DEFAULTS = { refresh: 500 };
+export const DEFAULTS = { refresh: 500, header: 2 };
 export type Settings = typeof DEFAULTS;
 
 function load(): Settings {

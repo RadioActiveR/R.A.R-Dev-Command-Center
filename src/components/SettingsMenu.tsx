@@ -1,3 +1,4 @@
+import { HEADERS } from "./Header";
 import { DEFAULTS, type Settings } from "../hooks/useSettings";
 
 export default function SettingsMenu({ settings, onChange, onClose }: {
@@ -12,6 +13,12 @@ export default function SettingsMenu({ settings, onChange, onClose }: {
           System info refresh: {(settings.refresh / 1000).toFixed(1)} seconds
           <input type="range" min={200} max={2000} step={100} value={settings.refresh}
             onChange={(e) => onChange({ ...settings, refresh: Number(e.target.value) })} />
+        </label>
+        <label>
+          Header style
+          <select value={settings.header} onChange={(e) => onChange({ ...settings, header: Number(e.target.value) })}>
+            {HEADERS.map((name, i) => <option key={name} value={i + 1}>{name}</option>)}
+          </select>
         </label>
         <div className="actions">
           <button onClick={() => onChange(DEFAULTS)}>Return to defaults</button>
