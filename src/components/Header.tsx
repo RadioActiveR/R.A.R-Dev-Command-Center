@@ -1,4 +1,5 @@
 import lockup from "../assets/rdcc-lockup.svg";
+import lockupLarge from "../assets/rdcc-lockup-large.svg";
 import icon from "../assets/rdcc-icon.svg";
 
 // Temporary: keep the chosen style and delete the rest.
@@ -25,13 +26,7 @@ export default function Header({ style, version }: { style: number; version: str
       {useLockup ? (
         <img className="lockup" src={lockup} alt="RDCC, Rad’s Dev Command Center" />
       ) : large ? (
-        <>
-          <img className="lockup" src={icon} alt="" />
-          <div className="wordmark">
-            <strong>RDCC</strong>
-            <span>Rad’s Dev Command Center</span>
-          </div>
-        </>
+        <img className="lockup" src={lockupLarge} alt="RDCC, Rad’s Dev Command Center" />
       ) : (
         <>
           {style === 1

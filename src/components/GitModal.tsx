@@ -4,18 +4,34 @@ import type { Project } from "../projects";
 
 type GitInfo = { changes: string[]; remote: string | null; branch: string; last_tag: string | null };
 
+const BLANK = { tag: "", title: "", changes: "Changes Added:\n- " };
+
 export default function GitModal({ project: p, onRepo, onClose }: {
   project: Project; onRepo: (url: string) => Promise<void>; onClose: () => void;
 }) {
   const [info, setInfo] = useState<GitInfo | null>(null);
   const [url, setUrl] = useState("");
-  const [tag, setTag] = useState("");
-  const [title, setTitle] = useState("");
-  const [changes, setChanges] = useState("Changes Added:\n- ");
+  const draftKey = `gitDraft:${p.name}`;
+  const [draft] = useState(() => {
+    try {
+      return { ...BLANK, ...JSON.parse(localStorage.getItem(draftKey) ?? "{}") } as typeof BLANK;
+    } catch {
+      return BLANK;
+    }
+  });
+  const [tag, setTag] = useState(draft.tag);
+  const [title, setTitle] = useState(draft.title);
+  const [changes, setChanges] = useState(draft.changes);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [done, setDone] = useState(false);
   const folder = p.cwd;
+
+  // Saved as you type. A successful push removes it.
+  useEffect(() => {
+    if (done || (!tag && !title && changes === BLANK.changes)) localStorage.removeItem(draftKey);
+    else localStorage.setItem(draftKey, JSON.stringify({ tag, title, changes }));
+  }, [tag, title, changes, done, draftKey]);
 
   useEffect(() => {
     invoke<GitInfo>("git_info", { folder })
@@ -86,7 +102,8 @@ export default function GitModal({ project: p, onRepo, onClose }: {
           </>
         )}
         {error && <p className="error" role="alert">{error}</p>}
-        <div className="actions"><button disabled={busy} onClick={onClose}>Close</button></div>
+        <div className="actions">
+          {!done && <button disabled={busy} onClick={() => { setTag(""); setTitle(""); setChanges(BLANK.changes); }}>Clear draft</button>}<button disabled={busy} onClick={onClose}>Close</button></div>
       </div>
     </div>
   );
