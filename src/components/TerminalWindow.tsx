@@ -26,6 +26,7 @@ export default function TerminalWindow({ session, settings, hidden, onMinimize, 
 
   useEffect(() => {
     const { id, cwd } = session;
+    const holder = box.current!;
     const t = new Terminal({ scrollback: 5000, fontFamily: "Consolas, monospace", fontSize: view.size });
     fit.current = new FitAddon();
     t.loadAddon(fit.current);
@@ -58,7 +59,9 @@ export default function TerminalWindow({ session, settings, hidden, onMinimize, 
       watch.disconnect();
       listening.then((offs) => offs.forEach((off) => off()));
       invoke("term_close", { id }).catch(console.error);
-      t.dispose();
+      // When closing, keep the text a moment so the closing animation can copy it.
+      if (holder.isConnected) t.dispose();
+      else setTimeout(() => t.dispose(), 200);
     };
   }, []);
 
