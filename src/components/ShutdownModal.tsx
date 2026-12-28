@@ -27,7 +27,7 @@ export default function ShutdownModal({ onClose }: { onClose: () => void }) {
       onPointerDown={(e) => e.target === e.currentTarget && !busy && onClose()}>
       <div className="box">
         <h2>Shut down RDCC?</h2>
-        <p>Running projects are stopped first. Your laptop stays on.</p>
+        <p>Running projects are stopped first, and open terminals close. Your laptop stays on.</p>
         {error && <p className="error" role="alert">{error}</p>}
         <div className="actions">
           <button disabled={busy} onClick={onClose}>Cancel</button>

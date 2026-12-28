@@ -192,3 +192,14 @@ button:not(:disabled):hover { border-color: var(--tech); box-shadow: 0 0 8px #4c
 .theme i::after { content: ""; position: absolute; top: 2px; left: 2px; width: 10px; height: 10px; border-radius: 50%; background: var(--bg); transition: left 0.15s; }
 .theme[aria-checked="true"] i { background: #ccc; }
 .theme[aria-checked="true"] i::after { left: 16px; }
+.cards { grid-template-columns: repeat(auto-fill, minmax(min(350px, 100%), 1fr)); }
+.card footer { gap: 3px; }
+.card footer button { height: 28px; padding: 0 8px; }
+.card footer button.round { width: 28px; padding: 0; }
+.open-term { margin-left: auto; padding: 3px 12px; font: 12px var(--mono); }
+.modal > .termwin { width: 92vw; height: 82vh; }
+.termwin .head { margin: 0; flex-wrap: wrap; }
+.termwin .term { flex: 1 1 0; min-height: 0; }
+.dock { position: fixed; right: 16px; bottom: 16px; display: flex; gap: 8px; z-index: 50; }
+.dock button { border-color: var(--hack); font: 12px var(--mono); }
+.modal h3 { margin: 6px 0 0; font-size: 13px; color: var(--nuke); }

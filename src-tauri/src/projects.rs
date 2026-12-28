@@ -41,6 +41,8 @@ pub struct Project {
     pub hide_code: bool,
     #[serde(default)]
     pub icon: String,
+    #[serde(default)]
+    pub hide_terminal: bool,
 }
 
 const STARTER: &str = r#"[

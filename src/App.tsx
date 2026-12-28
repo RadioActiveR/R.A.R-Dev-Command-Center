@@ -3,6 +3,8 @@ import { invoke } from "@tauri-apps/api/core";
 import { getVersion } from "@tauri-apps/api/app";
 import ShutdownModal from "./components/ShutdownModal";
 import Header from "./components/Header";
+import TerminalWindow, { type Session } from "./components/TerminalWindow";
+import { OpenTerminal } from "./hooks/useTerminal";
 import SettingsMenu from "./components/SettingsMenu";
 import { LogTime, useSettings } from "./hooks/useSettings";
 import SystemPage from "./components/SystemPage";
@@ -19,6 +21,15 @@ export default function App() {
   const projects = useProjects();
   const [settings, setSettings] = useSettings();
   const metrics = useMetrics(settings.refresh);
+  const [terminals, setTerminals] = useState<Session[]>([]);
+  const [shownTerm, setShownTerm] = useState(0);
+  // One terminal per folder: asking again brings the same one back.
+  const openTerminal = (title: string, cwd: string) => {
+    const old = terminals.find((t) => t.cwd === cwd);
+    const id = old?.id ?? Date.now();
+    if (!old) setTerminals([...terminals, { id, title, cwd }]);
+    setShownTerm(id);
+  };
   const [menu, setMenu] = useState(false);
   const [closing, setClosing] = useState(false);
   const [version, setVersion] = useState("");
@@ -36,6 +47,7 @@ export default function App() {
   }, []);
   return (
     <LogTime.Provider value={settings.logTime}>
+    <OpenTerminal.Provider value={openTerminal}>
     <div className="app">
       <Header style={settings.header} version={version} />
       <Sidebar page={page} onSelect={setPage} onSettings={() => setMenu(true)}
@@ -50,7 +62,18 @@ export default function App() {
         </div>
       </main>
       {menu && <SettingsMenu settings={settings} onChange={setSettings} onClose={() => setMenu(false)} />}
+      {terminals.map((t) => (
+        <TerminalWindow key={t.id} session={t} settings={settings} hidden={t.id !== shownTerm}
+          onMinimize={() => setShownTerm(0)}
+          onClose={() => { setTerminals((all) => all.filter((x) => x.id !== t.id)); setShownTerm(0); }} />
+      ))}
+      <div className="dock">
+        {terminals.filter((t) => t.id !== shownTerm).map((t) => (
+          <button key={t.id} onClick={() => setShownTerm(t.id)}>&gt;_ {t.title}</button>
+        ))}
+      </div>
     </div>
+    </OpenTerminal.Provider>
     </LogTime.Provider>
   );
 }

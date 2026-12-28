@@ -25,6 +25,36 @@ export default function SettingsMenu({ settings, onChange, onClose }: {
             onChange={(e) => onChange({ ...settings, logTime: e.target.checked })} />
           Time in logs
         </label>
+        <h3>Terminal</h3>
+        <label>Shell (new terminals)
+          <select value={settings.shell} onChange={(e) => onChange({ ...settings, shell: e.target.value as Settings["shell"] })}>
+            <option value="cmd">Command Prompt</option>
+            <option value="powershell">PowerShell</option>
+          </select>
+        </label>
+        <label>Text color (RDCC theme)
+          <select value={settings.termColor} onChange={(e) => onChange({ ...settings, termColor: e.target.value })}>
+            <option value="#3dd68c">Hacker green</option>
+            <option value="#4c9aff">Tech blue</option>
+            <option value="#f5c542">Nuclear amber</option>
+            <option value="#dbe3ff">White</option>
+          </select>
+        </label>
+        <label>Cursor
+          <select value={settings.cursor} onChange={(e) => onChange({ ...settings, cursor: e.target.value as Settings["cursor"] })}>
+            <option value="block">Block</option>
+            <option value="underline">Underline</option>
+            <option value="bar">Bar</option>
+          </select>
+        </label>
+        <label className="check">
+          <input type="checkbox" checked={settings.blink} onChange={(e) => onChange({ ...settings, blink: e.target.checked })} />
+          Blinking cursor
+        </label>
+        <label className="check">
+          <input type="checkbox" checked={settings.termTime} onChange={(e) => onChange({ ...settings, termTime: e.target.checked })} />
+          Time in terminal (new terminals)
+        </label>
         <div className="actions">
           <button onClick={() => onChange(DEFAULTS)}>Return to defaults</button>
           <button onClick={onClose}>Close</button>

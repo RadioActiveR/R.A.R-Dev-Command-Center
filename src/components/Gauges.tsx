@@ -1,5 +1,7 @@
 import type { useMetrics } from "../hooks/useMetrics";
 import Gauge from "./Gauge";
+import { useContext } from "react";
+import { OpenTerminal } from "../hooks/useTerminal";
 
 export type MetricsState = ReturnType<typeof useMetrics>;
 export const gb = (bytes: number) => (bytes / 1024 ** 3).toFixed(1);
@@ -7,6 +9,7 @@ const show = (v: number | null | undefined, unit: string) => (v == null ? "n/a" 
 
 export default function Gauges({ metrics }: { metrics: MetricsState }) {
   const { data: m, history, error, battery } = metrics;
+  const openTerminal = useContext(OpenTerminal);
   const g = m?.gpu;
   const last = (a: number[]) => a[a.length - 1] ?? null;
   const vram = g?.used != null && g.total != null
@@ -43,6 +46,7 @@ export default function Gauges({ metrics }: { metrics: MetricsState }) {
         <span>Net <b>↓ {m ? rate(m.down) : "n/a"} ↑ {m ? rate(m.up) : "n/a"}</b></span>
         <span>Battery <b>{battery}</b></span>
         <span>Uptime <b>{m ? `${Math.floor(m.uptime / 3600)} h ${Math.floor((m.uptime % 3600) / 60)} min` : "n/a"}</b></span>
+        <button className="open-term" onClick={() => openTerminal("Terminal", "")}>&gt;_ Open Terminal</button>
       </div>
     </>
   );

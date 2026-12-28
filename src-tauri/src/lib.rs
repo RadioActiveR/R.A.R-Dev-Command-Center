@@ -4,6 +4,7 @@ mod metrics;
 mod process;
 mod projects;
 mod specs;
+mod terminal;
 mod tools;
 
 use tauri::Manager;
@@ -29,6 +30,7 @@ pub fn run() {
         .manage(metrics::Monitor::new())
         .manage(metrics::Tasks::default())
         .manage(process::Processes::default())
+        .manage(terminal::Terminals::default())
         .invoke_handler(tauri::generate_handler![
             metrics::get_metrics,
             specs::get_specs,
@@ -43,6 +45,10 @@ pub fn run() {
             process::get_ports,
             git::git_info,
             icons::project_icon,
+            terminal::term_open,
+            terminal::term_write,
+            terminal::term_resize,
+            terminal::term_close,
             git::git_set_remote,
             git::git_push,
             projects::save_projects,

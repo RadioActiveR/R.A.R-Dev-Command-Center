@@ -26,7 +26,7 @@ export default function ProjectForm({ initial, category, running, autoDetect, on
   const [ports, setPorts] = useState((initial?.ports ?? []).join(", "));
   const [hide, setHide] = useState({
     hide_start: !!initial?.hide_start, hide_logs: !!initial?.hide_logs, hide_remove: !!initial?.hide_remove, hide_status: !!initial?.hide_status,
-    hide_info: !!initial?.hide_info, hide_folder: !!initial?.hide_folder, hide_code: !!initial?.hide_code,
+    hide_info: !!initial?.hide_info, hide_folder: !!initial?.hide_folder, hide_code: !!initial?.hide_code, hide_terminal: !!initial?.hide_terminal,
   });
   const [icon, setIcon] = useState(initial?.icon ?? "");
   const [busy, setBusy] = useState(false);
@@ -186,7 +186,7 @@ export default function ProjectForm({ initial, category, running, autoDetect, on
         {initial && <button disabled={busy} onClick={detectNow}>{busy ? "Detecting…" : "Detect port"}</button>}
         {message && <p role="status">{message}</p>}
         <div className="hides">
-          {(["start", "info", "logs", "folder", "code", "remove", "status"] as const).map((item) => {
+          {(["start", "info", "logs", "folder", "code", "terminal", "remove", "status"] as const).map((item) => {
             const key = `hide_${item}` as const;
             return (
               <label className="check" key={key}>

@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useContext, useState } from "react";
+import { OpenTerminal } from "../hooks/useTerminal";
 import type { ProjectsState } from "../hooks/useProjects";
 import { invoke } from "@tauri-apps/api/core";
 import { useFlip } from "../hooks/useFlip";
@@ -22,6 +23,7 @@ export default function ProjectList({ state, category }: { state: ProjectsState;
   const [dragged, setDragged] = useState("");
   const [order, setOrder] = useState<string[] | null>(null);
   const cards = useFlip<HTMLDivElement>();
+  const openTerminal = useContext(OpenTerminal);
   const [doomed, setDoomed] = useState("");
   const [info, setInfo] = useState("");
   const [gitFor, setGitFor] = useState("");
@@ -129,6 +131,12 @@ export default function ProjectList({ state, category }: { state: ProjectsState;
                     <button className="round" aria-label={`Open ${p.name} in VS Code`} title="Open in VS Code"
                       onClick={() => invoke("open_code", { path: p.cwd }).catch((e) => setSaveError(String(e)))}>
                       <Icon name="code" />
+                    </button>
+                  )}
+                  {p.cwd && isCode(p) && !p.hide_terminal && (
+                    <button className="round" aria-label={`Terminal for ${p.name}`} title="Terminal"
+                      onClick={() => openTerminal(p.name, p.cwd)}>
+                      <Icon name="terminal" />
                     </button>
                   )}
                   {p.git && isCode(p) && (
