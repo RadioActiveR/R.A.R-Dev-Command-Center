@@ -4,7 +4,7 @@ import { getVersion } from "@tauri-apps/api/app";
 import ShutdownModal from "./components/ShutdownModal";
 import Header from "./components/Header";
 import SettingsMenu from "./components/SettingsMenu";
-import { useSettings } from "./hooks/useSettings";
+import { LogTime, useSettings } from "./hooks/useSettings";
 import SystemPage from "./components/SystemPage";
 import { useMetrics } from "./hooks/useMetrics";
 import Overview from "./components/Overview";
@@ -35,6 +35,7 @@ export default function App() {
     return () => window.removeEventListener("keydown", key);
   }, []);
   return (
+    <LogTime.Provider value={settings.logTime}>
     <div className="app">
       <Header style={settings.header} version={version} />
       <Sidebar page={page} onSelect={setPage} onSettings={() => setMenu(true)}
@@ -50,5 +51,6 @@ export default function App() {
       </main>
       {menu && <SettingsMenu settings={settings} onChange={setSettings} onClose={() => setMenu(false)} />}
     </div>
+    </LogTime.Provider>
   );
 }

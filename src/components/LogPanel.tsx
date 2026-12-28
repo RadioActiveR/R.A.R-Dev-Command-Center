@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
+import { LogTime } from "../hooks/useSettings";
 import type { LogLine, Raw } from "../hooks/useProjects";
 import LogTerminal, { THEMES } from "./LogTerminal";
 
@@ -19,6 +20,7 @@ export default function LogPanel({ names, logs, raw, tab, onTab, onClear }: {
   onTab: (t: string) => void; onClear: () => void;
 }) {
   const [view, setView] = useState(loadView);
+  const time = useContext(LogTime);
   const body = useRef<HTMLDivElement>(null);
   const all = useRef<HTMLPreElement>(null);
   const active = names.includes(tab) ? tab : "";
@@ -72,10 +74,10 @@ export default function LogPanel({ names, logs, raw, tab, onTab, onClear }: {
       </div>
       <div className="output" ref={body}>
         {active ? (
-          <LogTerminal key={active} raw={raw[active]} theme={view.theme} size={view.size} />
+          <LogTerminal key={`${active}:${time}`} raw={time ? raw[active]?.timed : raw[active]} theme={view.theme} size={view.size} />
         ) : (
           <pre ref={all} style={{ fontSize: view.size, color: THEMES[view.theme].foreground }}>
-            {lines.map((l) => `[${l.time}] ${l.name}: ${l.line}`).join("\n") || "No output yet."}
+            {lines.map((l) => `${time ? `[${l.time}] ` : ""}${l.name}: ${l.line}`).join("\n") || "No output yet."}
           </pre>
         )}
       </div>

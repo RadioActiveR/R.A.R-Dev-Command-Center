@@ -20,6 +20,11 @@ export default function SettingsMenu({ settings, onChange, onClose }: {
             {HEADERS.map((name, i) => <option key={name} value={i + 1}>{name}</option>)}
           </select>
         </label>
+        <label className="check">
+          <input type="checkbox" checked={settings.logTime}
+            onChange={(e) => onChange({ ...settings, logTime: e.target.checked })} />
+          Time in logs
+        </label>
         <div className="actions">
           <button onClick={() => onChange(DEFAULTS)}>Return to defaults</button>
           <button onClick={onClose}>Close</button>

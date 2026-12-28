@@ -1,6 +1,8 @@
-import { useEffect, useState } from "react";
+import { createContext, useEffect, useState } from "react";
 
-export const DEFAULTS = { refresh: 500, header: 2 };
+export const DEFAULTS = { refresh: 500, header: 2, logTime: true };
+// Lets the log panel read this setting from deep inside the page.
+export const LogTime = createContext(true);
 export type Settings = typeof DEFAULTS;
 
 function load(): Settings {

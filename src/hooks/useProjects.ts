@@ -1,12 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import { plain } from "../logText";
+import { plain, stamp } from "../logText";
 import type { Scan, Project, Status } from "../projects";
 
 export type LogLine = { id: number; time: string; name: string; line: string };
 // Raw output of one project. total counts everything ever received.
-export type Raw = { text: string; total: number };
+export type Buffer = { text: string; total: number };
+// The same output twice: as received, and with the time on each line.
+export type Raw = Buffer & { timed: Buffer };
+const add = (b: Buffer, chunk: string): Buffer =>
+  ({ text: (b.text + chunk).slice(-200_000), total: b.total + chunk.length });
+const EMPTY = { text: "", total: 0 };
 let nextId = 0;
 type Config = { path: string; projects: Project[]; error: string | null };
 
@@ -20,15 +25,18 @@ export function useProjects() {
 
   const raw = useRef<Record<string, Raw>>({});
   const partial = useRef<Record<string, string>>({});
+  const atStart = useRef<Record<string, boolean>>({});
   const [, setReceived] = useState(0);
 
   const addLog = useCallback((name: string, chunk: string) => {
-    const old = raw.current[name] ?? { text: "", total: 0 };
-    raw.current[name] = { text: (old.text + chunk).slice(-200_000), total: old.total + chunk.length };
+    const time = new Date().toLocaleTimeString("en-GB");
+    const old = raw.current[name] ?? { ...EMPTY, timed: EMPTY };
+    const [timed, start] = stamp(chunk, time, atStart.current[name] ?? true);
+    atStart.current[name] = start;
+    raw.current[name] = { ...add(old, chunk), timed: add(old.timed, timed) };
     setReceived((n) => n + 1);
     const lines = ((partial.current[name] ?? "") + chunk).split("\n");
     partial.current[name] = lines.pop()!.slice(-4000);
-    const time = new Date().toLocaleTimeString("en-GB");
     const added = lines.map(plain).filter(Boolean).map((line) => ({ id: nextId++, time, name, line }));
     if (added.length) setLogs((l) => [...l, ...added].slice(-1000));
   }, []);
@@ -82,6 +90,7 @@ export function useProjects() {
   const clearLogs = () => {
     raw.current = {};
     partial.current = {};
+    atStart.current = {};
     setLogs([]);
   };
 

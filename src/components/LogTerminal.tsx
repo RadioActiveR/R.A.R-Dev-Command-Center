@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { Terminal } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
 import "@xterm/xterm/css/xterm.css";
-import type { Raw } from "../hooks/useProjects";
+import type { Buffer } from "../hooks/useProjects";
 
 // Both themes share the background. They differ in text colors.
 export const THEMES = {
@@ -17,7 +17,7 @@ export const THEMES = {
 };
 
 // A view-only terminal, so spinners and progress bars redraw in place.
-export default function LogTerminal({ raw, theme, size }: { raw?: Raw; theme: keyof typeof THEMES; size: number }) {
+export default function LogTerminal({ raw, theme, size }: { raw?: Buffer; theme: keyof typeof THEMES; size: number }) {
   const box = useRef<HTMLDivElement>(null);
   const term = useRef<Terminal | null>(null);
   const fit = useRef(new FitAddon());
