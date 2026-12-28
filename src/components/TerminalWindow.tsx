@@ -74,7 +74,8 @@ export default function TerminalWindow({ session, settings, hidden, onMinimize, 
   }, [view, settings, hidden]);
 
   return (
-    <div className="modal" role="dialog" aria-label={`Terminal: ${session.title}`} style={hidden ? { display: "none" } : undefined}>
+    <div className="modal" role="dialog" aria-label={`Terminal: ${session.title}`} style={hidden ? { display: "none" } : undefined}
+      onPointerDown={(e) => e.target === e.currentTarget && onMinimize()}>
       <div className="box termwin">
         <div className="head">
           <h2>{session.title} <small>{session.cwd || "User folder"}</small></h2>

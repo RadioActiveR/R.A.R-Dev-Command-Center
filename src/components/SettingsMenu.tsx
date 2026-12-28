@@ -20,19 +20,14 @@ export default function SettingsMenu({ settings, onChange, onClose }: {
             {HEADERS.map((name, i) => <option key={name} value={i + 1}>{name}</option>)}
           </select>
         </label>
-        <label className="check">
-          <input type="checkbox" checked={settings.logTime}
-            onChange={(e) => onChange({ ...settings, logTime: e.target.checked })} />
-          Time in logs
-        </label>
         <h3>Terminal</h3>
-        <label>Shell (new terminals)
+        <label>Shell (RDCC Terminals)
           <select value={settings.shell} onChange={(e) => onChange({ ...settings, shell: e.target.value as Settings["shell"] })}>
             <option value="cmd">Command Prompt</option>
             <option value="powershell">PowerShell</option>
           </select>
         </label>
-        <label>Text color (RDCC theme)
+        <label>Text Color (RDCC Theme)
           <select value={settings.termColor} onChange={(e) => onChange({ ...settings, termColor: e.target.value })}>
             <option value="#3dd68c">Hacker green</option>
             <option value="#4c9aff">Tech blue</option>
@@ -53,7 +48,12 @@ export default function SettingsMenu({ settings, onChange, onClose }: {
         </label>
         <label className="check">
           <input type="checkbox" checked={settings.termTime} onChange={(e) => onChange({ ...settings, termTime: e.target.checked })} />
-          Time in terminal (new terminals)
+          Enable Terminal Timestamps
+        </label>
+        <label className="check">
+          <input type="checkbox" checked={settings.logTime}
+            onChange={(e) => onChange({ ...settings, logTime: e.target.checked })} />
+          Enable Logs Timestamps
         </label>
         <div className="actions">
           <button onClick={() => onChange(DEFAULTS)}>Return to defaults</button>
